@@ -23,7 +23,7 @@ body::before{inset:-20%;z-index:-2;
 body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
 @keyframes aurora{0%{transform:translate(0,0) scale(1)}33%{transform:translate(4%,-3%) scale(1.08) rotate(4deg)}66%{transform:translate(-4%,3%) scale(1.05) rotate(-4deg)}100%{transform:translate(2%,4%) scale(1.12) rotate(2deg)}}
 .wrap{max-width:880px;margin:0 auto}
-.hero{background:linear-gradient(135deg,rgba(0,113,227,.82),rgba(66,165,245,.68) 55%,rgba(125,122,255,.75));
+.hero{position:relative;background:linear-gradient(135deg,rgba(0,113,227,.82),rgba(66,165,245,.68) 55%,rgba(125,122,255,.75));
  backdrop-filter:saturate(200%) blur(22px);-webkit-backdrop-filter:saturate(200%) blur(22px);
  border:1px solid rgba(255,255,255,.5);border-radius:28px;color:#fff;padding:30px 28px;
  box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 16px 44px rgba(0,113,227,.32)}
@@ -49,6 +49,18 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
  .card .go{color:#2997ff} body::after{opacity:.62}}
 @media(max-width:640px){.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:16px}.card .t{font-size:16px}.hero h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
+
+.sync-panel{position:absolute;right:22px;top:50%;transform:translateY(-50%);text-align:center;
+ background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.55);border-radius:22px;
+ padding:16px 18px;backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.8)}
+.sync-title{font-weight:700;font-size:16px}
+.sync-sub{font-size:12px;opacity:.9;margin:4px 0 12px}
+.sync-btn{padding:10px 22px;border-radius:99px;border:none;background:#fff;color:#0071e3;
+ font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.15);
+ transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.sync-btn:active{transform:scale(.94)}
+@media(max-width:640px){.sync-panel{right:14px;padding:12px 13px}.sync-title{font-size:14px}.sync-btn{padding:8px 15px;font-size:13px}.hero{padding-right:150px}}
 </style>
 </head>
 <body>
@@ -57,6 +69,11 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
   <div class="label">护理刷题</div>
   <h1>选科目</h1>
   <div class="small">内科 · 妇产科，点进去直接刷</div>
+  <div class="sync-panel">
+   <div class="sync-title">☁️ 云同步</div>
+   <div class="sync-sub" id="syncState">所有科目一键同步</div>
+   <button class="sync-btn" id="syncBtn">一键同步</button>
+  </div>
  </div>
  <div class="sect">全部科目</div>
  <div class="grid">
@@ -77,5 +94,63 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
   </a>
  </div>
 </div>
+
+<script>
+(function(){
+ var API="https://api.restful-api.dev/objects";
+ var SUBJECTS={neike:"neike_progress_v1",fuchanke:"nursing_exam_progress_v1",xuexitong:"xxt-fuchanke-v1"};
+ var code=null; try{code=localStorage.getItem("sync_code")}catch(e){}
+ var btn=document.getElementById("syncBtn"), state=document.getElementById("syncState");
+ function setState(t){state.textContent=t}
+ if(code) setState("已开启 · 点此同步全部");
+ function local(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+ function ts(k){try{return +(localStorage.getItem(k+"_ts")||0)}catch(e){return 0}}
+ function syncAll(manual){
+   if(!code) return;
+   btn.textContent="同步中…";
+   fetch(API+"/"+code).then(function(r){return r.json()}).then(function(j){
+     var all=(j&&j.data)||{}, changed=false, now=Date.now();
+     Object.keys(SUBJECTS).forEach(function(s){
+       var k=SUBJECTS[s], remote=all[s], mine=local(k);
+       if(remote&&remote.ts&&remote.ts>ts(k)&&remote.data){
+         try{localStorage.setItem(k,JSON.stringify(remote.data));localStorage.setItem(k+"_ts",String(remote.ts))}catch(e){}
+         changed=true;
+       } else if(mine){
+         all[s]={ts:Math.max(now,ts(k)),data:mine};
+         try{localStorage.setItem(k+"_ts",String(all[s].ts))}catch(e){}
+       }
+     });
+     return fetch(API+"/"+code,{method:"PUT",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({name:"nursing-sync",data:all})}).then(function(){
+       btn.textContent="一键同步"; setState("已同步全部科目 ✓");
+       if(manual) alert(changed?"同步完成，进度已更新。":"同步完成，全部科目已是最新。");
+     });
+   }).catch(function(){btn.textContent="一键同步";setState("同步失败，检查网络")});
+ }
+ btn.onclick=function(){
+   if(code){
+     var v=prompt("你的同步码（换设备时输入这个）：\n"+code+"\n\n点确定同步全部科目；输入别人的码可切换账号。",code);
+     if(v===null) return;
+     if(v.trim()&&v.trim()!==code){code=v.trim();try{localStorage.setItem("sync_code",code)}catch(e){}}
+     syncAll(true);
+   } else {
+     var v=prompt("输入你的同步码恢复全部科目进度；\n没有就留空，点确定自动生成：","");
+     if(v===null) return;
+     if(v.trim()){code=v.trim();try{localStorage.setItem("sync_code",code)}catch(e){} syncAll(true);}
+     else{
+       btn.textContent="生成中…";
+       fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"nursing-sync",data:{}})})
+       .then(function(r){return r.json()}).then(function(j){
+         if(!j.id) throw 0;
+         code=j.id; try{localStorage.setItem("sync_code",code)}catch(e){}
+         alert("你的同步码是：\n"+code+"\n\n记下来，换设备在主界面输入它，全部科目一起恢复。别发给别人。");
+         syncAll(true);
+       }).catch(function(){btn.textContent="一键同步";alert("生成失败，检查网络再试。")});
+     }
+   }
+ };
+ if(code) syncAll(false);
+})();
+</script>
 </body>
 </html>
