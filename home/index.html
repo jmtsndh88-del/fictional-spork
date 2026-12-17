@@ -68,7 +68,7 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
  <div class="hero">
   <div class="label">护理刷题</div>
   <h1>选科目</h1>
-  <div class="small">内科 · 妇产科，点进去直接刷</div>
+  <div class="small">内科 · 外科 · 妇产科，点进去直接刷</div>
   <div class="sync-panel">
    <div class="sync-title">☁️ 云同步</div>
    <div class="sync-sub" id="syncState">所有科目一键同步</div>
@@ -92,13 +92,18 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
    <div class="s">单选 1381 道 · 案例 50 道<br>按题号分组</div>
    <div class="go">开始刷题 ›</div>
   </a>
+  <a class="card" href="../waike/">
+   <div class="ic">🩹</div><div class="t">外科护理学</div>
+   <div class="s">实践与学习指导 · 44 章<br>单选 1431 · 名词 125 · 简答 135 · 案例 59</div>
+   <div class="go">开始刷题 ›</div>
+  </a>
  </div>
 </div>
 
 <script>
 (function(){
  var API="https://api.restful-api.dev/objects";
- var SUBJECTS={neike:"neike_progress_v1",fuchanke:"nursing_exam_progress_v1",xuexitong:"xxt-fuchanke-v1"};
+ var SUBJECTS={neike:"neike_progress_v1",fuchanke:"nursing_exam_progress_v1",xuexitong:"xxt-fuchanke-v1",waike:"waike_progress_v1"};
  var code=null; try{code=localStorage.getItem("sync_code")}catch(e){}
  var btn=document.getElementById("syncBtn"), state=document.getElementById("syncState");
  function setState(t){state.textContent=t}
