@@ -668,6 +668,61 @@
       z-index: 200;
       display: none;
     }
+
+    /* ===== 液态玻璃 Liquid Glass ===== */
+    :root{--radius:22px}
+    body{background:transparent}
+    body::before,body::after{content:"";position:fixed;pointer-events:none}
+    body::before{inset:-20%;z-index:-2;
+      background:
+       radial-gradient(38% 30% at 18% 22%,rgba(0,122,255,.50),transparent 70%),
+       radial-gradient(34% 28% at 82% 16%,rgba(175,82,222,.45),transparent 70%),
+       radial-gradient(40% 32% at 78% 82%,rgba(52,199,89,.38),transparent 70%),
+       radial-gradient(36% 30% at 14% 86%,rgba(255,149,0,.40),transparent 70%),
+       radial-gradient(30% 26% at 52% 52%,rgba(90,200,250,.35),transparent 70%);
+      filter:blur(50px) saturate(160%);animation:aurora 22s ease-in-out infinite alternate}
+    body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
+    @keyframes aurora{0%{transform:translate(0,0) scale(1) rotate(0deg)}
+     33%{transform:translate(4%,-3%) scale(1.08) rotate(4deg)}
+     66%{transform:translate(-4%,3%) scale(1.05) rotate(-4deg)}
+     100%{transform:translate(2%,4%) scale(1.12) rotate(2deg)}}
+    .card,.chapter-card,.keypoint-item,.modal-sheet,.stats-grid>div{
+      background:rgba(255,255,255,.42)!important;backdrop-filter:saturate(190%) blur(22px);-webkit-backdrop-filter:saturate(190%) blur(22px);
+      border:1px solid rgba(255,255,255,.55)!important;border-radius:24px!important;
+      box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 1px rgba(255,255,255,.25),0 12px 36px rgba(31,38,135,.13)!important;
+      transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+    .chapter-card:hover{transform:translateY(-3px) scale(1.015)}
+    .chapter-card:active{transform:scale(.97)}
+    .option-item{background:rgba(255,255,255,.38)!important;backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);
+      border:1px solid rgba(255,255,255,.55)!important;border-radius:18px!important;
+      box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 4px 16px rgba(31,38,135,.07)!important;
+      transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+    .option-item:hover{transform:scale(1.012)}
+    .option-item:active{transform:scale(.985)}
+    .btn,.quick-btn{border-radius:99px!important;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+    .btn:active,.quick-btn:active{transform:scale(.95)}
+    .btn-primary{background:linear-gradient(180deg,rgba(41,151,255,.92),rgba(0,113,227,.92))!important;
+      box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 8px 24px rgba(0,113,227,.35)!important;border:none!important}
+    .icon-btn,.search-input,.filter-bar select,.quiz-toolbar select{
+      background:rgba(255,255,255,.42)!important;backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
+      border:1px solid rgba(255,255,255,.55)!important;border-radius:99px!important;
+      box-shadow:inset 0 1px 1px rgba(255,255,255,.85)!important}
+    .bottom-nav{left:14px!important;right:14px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;
+      border-radius:32px!important;border:1px solid rgba(255,255,255,.55)!important;
+      background:rgba(255,255,255,.40)!important;backdrop-filter:saturate(210%) blur(28px);-webkit-backdrop-filter:saturate(210%) blur(28px);
+      box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.3),0 18px 44px rgba(31,38,135,.22)!important;
+      overflow:hidden}
+    .nav-item{transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+    .nav-item:active{transform:scale(.9)}
+    .pill,.badge{backdrop-filter:blur(10px)}
+    .answer-box{border-radius:18px!important;backdrop-filter:blur(14px)}
+    [data-theme="dark"] .card,[data-theme="dark"] .chapter-card,[data-theme="dark"] .keypoint-item,
+    [data-theme="dark"] .modal-sheet,[data-theme="dark"] .option-item,[data-theme="dark"] .icon-btn,
+    [data-theme="dark"] .search-input,[data-theme="dark"] .bottom-nav{
+      background:rgba(28,28,30,.42)!important;border-color:rgba(255,255,255,.18)!important;
+      box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 12px 36px rgba(0,0,0,.45)!important}
+    [data-theme="dark"] body::after{opacity:.62}
+    @media (prefers-reduced-motion:reduce){body::before{animation:none}}
   </style>
 </head>
 <body>
