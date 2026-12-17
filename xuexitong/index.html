@@ -76,6 +76,73 @@ nav button .ic{display:block;font-size:21px;line-height:1.2}
 nav button.on{color:var(--blue)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(29,29,31,.92);color:#fff;padding:11px 20px;border-radius:99px;font-size:14px;z-index:20;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
 .toast.show{opacity:1}
+
+/* ===== 液态玻璃 Liquid Glass ===== */
+body{background:transparent}
+body::before,body::after{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(38% 30% at 18% 22%,rgba(0,122,255,.50),transparent 70%),
+   radial-gradient(34% 28% at 82% 16%,rgba(175,82,222,.45),transparent 70%),
+   radial-gradient(40% 32% at 78% 82%,rgba(52,199,89,.38),transparent 70%),
+   radial-gradient(36% 30% at 14% 86%,rgba(255,149,0,.40),transparent 70%),
+   radial-gradient(30% 26% at 52% 52%,rgba(90,200,250,.35),transparent 70%);
+  filter:blur(50px) saturate(160%);animation:aurora 22s ease-in-out infinite alternate}
+body::after{z-index:-1;background:var(--bg);opacity:.55;filter:none;animation:none;inset:0}
+@keyframes aurora{
+ 0%{transform:translate(0,0) scale(1) rotate(0deg)}
+ 33%{transform:translate(4%,-3%) scale(1.08) rotate(4deg)}
+ 66%{transform:translate(-4%,3%) scale(1.05) rotate(-4deg)}
+ 100%{transform:translate(2%,4%) scale(1.12) rotate(2deg)}}
+header{background:rgba(255,255,255,.38);backdrop-filter:saturate(200%) blur(24px);-webkit-backdrop-filter:saturate(200%) blur(24px);
+ border-bottom:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 24px rgba(0,0,0,.05)}
+.gcard,.card,.result{background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(22px);-webkit-backdrop-filter:saturate(190%) blur(22px);
+ border:1px solid rgba(255,255,255,.55);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 1px rgba(255,255,255,.25),0 12px 36px rgba(31,38,135,.13);
+ transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+.gcard:hover{transform:translateY(-3px) scale(1.015)}
+.gcard:active{transform:scale(.96)}
+.hero{background:linear-gradient(135deg,rgba(0,113,227,.78),rgba(66,165,245,.66) 55%,rgba(125,122,255,.72));
+ backdrop-filter:saturate(200%) blur(22px);-webkit-backdrop-filter:saturate(200%) blur(22px);
+ border:1px solid rgba(255,255,255,.5);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 16px 44px rgba(0,113,227,.32)}
+.opt{background:rgba(255,255,255,.38);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);
+ border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 4px 16px rgba(31,38,135,.07);
+ transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s}
+.opt:hover{transform:scale(1.012)}
+.opt:active{transform:scale(.985)}
+.opt.right{background:rgba(52,199,89,.22)}
+.opt.wrong{background:rgba(255,59,48,.18)}
+.btn{background:linear-gradient(180deg,rgba(41,151,255,.92),rgba(0,113,227,.92));
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 8px 24px rgba(0,113,227,.35);
+ transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.btn:active{transform:scale(.96);opacity:1}
+.btn.ghost{background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
+ border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.85)}
+.seg,select,input[type=search]{background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
+ border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.8)}
+.seg button.on{background:rgba(255,255,255,.75);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.12)}
+.iconbtn{background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
+ border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.85)}
+.pill{background:rgba(0,113,227,.16);backdrop-filter:blur(10px)}
+.pill.gray{background:rgba(255,255,255,.4);color:var(--sub)}
+.ans{background:rgba(52,199,89,.18);border:1px solid rgba(255,255,255,.5);backdrop-filter:blur(14px)}
+nav{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));border-radius:32px;border:1px solid rgba(255,255,255,.55);
+ background:rgba(255,255,255,.40);backdrop-filter:saturate(210%) blur(28px);-webkit-backdrop-filter:saturate(210%) blur(28px);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.3),0 18px 44px rgba(31,38,135,.22);
+ padding-bottom:0;overflow:hidden}
+nav button{padding:12px 0 10px;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+nav button:active{transform:scale(.9)}
+@media (prefers-color-scheme:dark){
+ header,.gcard,.card,.result,.opt,.btn.ghost,.seg,select,input[type=search],.iconbtn,nav{background:rgba(28,28,30,.42);border-color:rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 12px 36px rgba(0,0,0,.45)}
+ .seg button.on{background:rgba(255,255,255,.22)}
+ body::after{opacity:.62}}
+html[data-theme=dark] header,html[data-theme=dark] .gcard,html[data-theme=dark] .card,html[data-theme=dark] .result,
+html[data-theme=dark] .opt,html[data-theme=dark] .btn.ghost,html[data-theme=dark] .seg,html[data-theme=dark] select,
+html[data-theme=dark] input[type=search],html[data-theme=dark] .iconbtn,html[data-theme=dark] nav{
+ background:rgba(28,28,30,.42);border-color:rgba(255,255,255,.18);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 12px 36px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
 </style>
 </head>
 <body>
