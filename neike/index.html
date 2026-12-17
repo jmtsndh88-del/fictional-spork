@@ -1887,6 +1887,28 @@ render();
   function localData(){ try { return JSON.parse(localStorage.getItem(PKEY) || "null"); } catch(e){ return null; } }
   function localTs(){ try { return +(localStorage.getItem(PKEY + "_ts") || 0); } catch(e){ return 0; } }
   function setLocalTs(t){ try { localStorage.setItem(PKEY + "_ts", String(t)); } catch(e){} }
+  function mergeData(mine, remote, remoteNewer){
+    if(!mine) return remote;
+    if(!remote) return mine;
+    var out={}, keys={};
+    Object.keys(mine).forEach(function(k){keys[k]=1});
+    Object.keys(remote).forEach(function(k){keys[k]=1});
+    Object.keys(keys).forEach(function(k){
+      var a=mine[k], b=remote[k];
+      var aObj=a&&typeof a==="object"&&!Array.isArray(a);
+      var bObj=b&&typeof b==="object"&&!Array.isArray(b);
+      if(aObj&&bObj){
+        var m={}, older=remoteNewer?a:b, newer=remoteNewer?b:a;
+        Object.keys(older).forEach(function(q){m[q]=older[q]});
+        Object.keys(newer).forEach(function(q){m[q]=newer[q]});
+        out[k]=m;
+      } else if(a===undefined){ out[k]=b; }
+      else if(b===undefined){ out[k]=a; }
+      else { out[k]=remoteNewer?b:a; }
+    });
+    return out;
+  }
+
 
   function btn(){
     var b = document.createElement("button");
@@ -1928,12 +1950,22 @@ render();
     fetch(API + "/" + code).then(function(r){ return r.json(); }).then(function(j){
       pulling = false; label("☁️ 已同步");
       var remote = j && j.data && j.data[SUBJECT];
-      if (remote && remote.ts && remote.ts > localTs() && remote.data) {
-        try { localStorage.setItem(PKEY, JSON.stringify(remote.data)); } catch(e){}
-        setLocalTs(remote.ts); lastHash = JSON.stringify(remote.data);
-        if (manual) alert("进度已恢复，页面将刷新。");
-        location.reload();
-      } else if (manual) { push(true); }
+      var mine = localData();
+      if (remote && remote.data) {
+        var merged = mergeData(mine, remote.data, !mine || (remote.ts || 0) >= localTs());
+        var mergedStr = JSON.stringify(merged);
+        if (mergedStr !== JSON.stringify(mine)) {
+          try { localStorage.setItem(PKEY, mergedStr); } catch(e){}
+          setLocalTs(Math.max(remote.ts || 0, localTs()));
+          lastHash = mergedStr;
+          if (mergedStr !== JSON.stringify(remote.data)) { push(true); }
+          if (manual) alert("进度已合并恢复，页面将刷新。");
+          location.reload();
+          return;
+        }
+        if (mergedStr !== JSON.stringify(remote.data)) { push(true); return; }
+      }
+      if (manual) { push(true); }
     }).catch(function(){ pulling = false; label("☁️ 同步"); if (manual) alert("同步失败，检查同步码和网络。"); });
   }
   function push(force){
@@ -1945,7 +1977,11 @@ render();
     var ts = Date.now(); setLocalTs(ts);
     fetch(API + "/" + code).then(function(r){ return r.json(); }).then(function(j){
       var all = (j && j.data) || {};
-      all[SUBJECT] = {ts: ts, data: data};
+      var remoteSub = all[SUBJECT];
+      var mergedPush = remoteSub && remoteSub.data ? mergeData(data, remoteSub.data, false) : data;
+      try { localStorage.setItem(PKEY, JSON.stringify(mergedPush)); } catch(e){}
+      lastHash = JSON.stringify(mergedPush);
+      all[SUBJECT] = {ts: ts, data: mergedPush};
       return fetch(API + "/" + code, {method:"PUT", headers:{"Content-Type":"application/json"},
         body: JSON.stringify({name:"nursing-sync", data: all})});
     }).then(function(){ label("☁️ 已同步"); }).catch(function(){ label("☁️ 待同步"); });
@@ -1959,5 +1995,5 @@ render();
   if (code) { lastHash = JSON.stringify(localData() || {}); pull(false); }
 })();
 </script>
-</body>
+<style>@media(max-width:640px){#syncBtn{transition:transform .35s ease,opacity .35s ease}body.chrome-hidden #syncBtn{transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none}}</style></body>
 </html>

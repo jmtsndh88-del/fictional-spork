@@ -105,6 +105,28 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
  if(code) setState("已开启 · 点此同步全部");
  function local(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
  function ts(k){try{return +(localStorage.getItem(k+"_ts")||0)}catch(e){return 0}}
+ function mergeData(mine, remote, remoteNewer){
+   if(!mine) return remote;
+   if(!remote) return mine;
+   var out={}, keys={};
+   Object.keys(mine).forEach(function(k){keys[k]=1});
+   Object.keys(remote).forEach(function(k){keys[k]=1});
+   Object.keys(keys).forEach(function(k){
+     var a=mine[k], b=remote[k];
+     var aObj=a&&typeof a==="object"&&!Array.isArray(a);
+     var bObj=b&&typeof b==="object"&&!Array.isArray(b);
+     if(aObj&&bObj){
+       var m={}, older=remoteNewer?a:b, newer=remoteNewer?b:a;
+       Object.keys(older).forEach(function(q){m[q]=older[q]});
+       Object.keys(newer).forEach(function(q){m[q]=newer[q]});
+       out[k]=m;
+     } else if(a===undefined){ out[k]=b; }
+     else if(b===undefined){ out[k]=a; }
+     else { out[k]=remoteNewer?b:a; }
+   });
+   return out;
+ }
+
  function syncAll(manual){
    if(!code) return;
    btn.textContent="同步中…";
@@ -112,8 +134,19 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
      var all=(j&&j.data)||{}, changed=false, now=Date.now();
      Object.keys(SUBJECTS).forEach(function(s){
        var k=SUBJECTS[s], remote=all[s], mine=local(k);
-       if(remote&&remote.ts&&remote.ts>ts(k)&&remote.data){
-         try{localStorage.setItem(k,JSON.stringify(remote.data));localStorage.setItem(k+"_ts",String(remote.ts))}catch(e){}
+       if(remote&&remote.data&&mine){
+         var merged=mergeData(mine,remote.data,(remote.ts||0)>=ts(k));
+         var mergedStr=JSON.stringify(merged);
+         if(mergedStr!==JSON.stringify(mine)) changed=true;
+         try{localStorage.setItem(k,mergedStr)}catch(e){}
+         if(mergedStr!==JSON.stringify(remote.data)){
+           all[s]={ts:now,data:merged};
+           try{localStorage.setItem(k+"_ts",String(now))}catch(e){}
+         } else {
+           try{localStorage.setItem(k+"_ts",String(Math.max(remote.ts||0,ts(k))))}catch(e){}
+         }
+       } else if(remote&&remote.data){
+         try{localStorage.setItem(k,JSON.stringify(remote.data));localStorage.setItem(k+"_ts",String(remote.ts||now))}catch(e){}
          changed=true;
        } else if(mine){
          all[s]={ts:Math.max(now,ts(k)),data:mine};
