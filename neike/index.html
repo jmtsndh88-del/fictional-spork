@@ -1876,5 +1876,88 @@ render();
   });
 })();
 </script>
+<script>
+/* ===== 云同步：同步码一人一个，进度跨设备 ===== */
+(function(){
+  var SUBJECT = "neike", PKEY = "neike_progress_v1";
+  var API = "https://api.restful-api.dev/objects";
+  var code = null; try { code = localStorage.getItem("sync_code"); } catch(e){}
+  var lastHash = "", pushTimer = null, pulling = false;
+
+  function localData(){ try { return JSON.parse(localStorage.getItem(PKEY) || "null"); } catch(e){ return null; } }
+  function localTs(){ try { return +(localStorage.getItem(PKEY + "_ts") || 0); } catch(e){ return 0; } }
+  function setLocalTs(t){ try { localStorage.setItem(PKEY + "_ts", String(t)); } catch(e){} }
+
+  function btn(){
+    var b = document.createElement("button");
+    b.id = "syncBtn"; b.textContent = code ? "☁️ 已同步" : "☁️ 同步";
+    b.style.cssText = "position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:80;padding:9px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.5);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 8px 24px rgba(31,38,135,.18);font-size:13px;font-weight:700;color:#0071e3;cursor:pointer;font-family:inherit";
+    b.onclick = onClick;
+    document.body.appendChild(b);
+    return b;
+  }
+  var B = btn();
+  function label(t){ B.textContent = t; }
+
+  function onClick(){
+    if (code) {
+      var v = prompt("你的同步码（换设备时输入这个）：\n" + code + "\n\n输入别人的同步码可切换账号，留空取消。", code);
+      if (v && v.trim() && v.trim() !== code) { setCode(v.trim()); pull(true); }
+    } else {
+      var v = prompt("输入你的同步码（换设备恢复进度）；\n没有就留空，点确定自动生成一个：", "");
+      if (v === null) return;
+      if (v.trim()) { setCode(v.trim()); pull(true); }
+      else create();
+    }
+  }
+  function setCode(c){ code = c; try { localStorage.setItem("sync_code", c); } catch(e){} label("☁️ 已同步"); }
+  function create(){
+    label("☁️ 生成中…");
+    fetch(API, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({name:"nursing-sync", data:{}})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j.id) throw 0;
+      setCode(j.id);
+      alert("你的同步码是：\n" + j.id + "\n\n记下来，换设备时输入它就能恢复进度。别发给别人。");
+      push(true);
+    }).catch(function(){ label("☁️ 同步"); alert("生成失败，检查网络再试。"); });
+  }
+  function pull(manual){
+    if (!code || pulling) return; pulling = true; label("☁️ 同步中…");
+    fetch(API + "/" + code).then(function(r){ return r.json(); }).then(function(j){
+      pulling = false; label("☁️ 已同步");
+      var remote = j && j.data && j.data[SUBJECT];
+      if (remote && remote.ts && remote.ts > localTs() && remote.data) {
+        try { localStorage.setItem(PKEY, JSON.stringify(remote.data)); } catch(e){}
+        setLocalTs(remote.ts); lastHash = JSON.stringify(remote.data);
+        if (manual) alert("进度已恢复，页面将刷新。");
+        location.reload();
+      } else if (manual) { push(true); }
+    }).catch(function(){ pulling = false; label("☁️ 同步"); if (manual) alert("同步失败，检查同步码和网络。"); });
+  }
+  function push(force){
+    if (!code) return;
+    var data = localData(); if (!data) return;
+    var h = JSON.stringify(data);
+    if (!force && h === lastHash) return;
+    lastHash = h;
+    var ts = Date.now(); setLocalTs(ts);
+    fetch(API + "/" + code).then(function(r){ return r.json(); }).then(function(j){
+      var all = (j && j.data) || {};
+      all[SUBJECT] = {ts: ts, data: data};
+      return fetch(API + "/" + code, {method:"PUT", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({name:"nursing-sync", data: all})});
+    }).then(function(){ label("☁️ 已同步"); }).catch(function(){ label("☁️ 待同步"); });
+  }
+  setInterval(function(){
+    if (!code) return;
+    var data = localData(); if (!data) return;
+    var h = JSON.stringify(data);
+    if (h !== lastHash) { clearTimeout(pushTimer); pushTimer = setTimeout(function(){ push(false); }, 1500); }
+  }, 4000);
+  if (code) { lastHash = JSON.stringify(localData() || {}); pull(false); }
+})();
+</script>
 </body>
 </html>
