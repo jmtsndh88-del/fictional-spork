@@ -14736,8 +14736,6 @@ function getAllQuestions() {
   const list = [];
   CHAPTERS_DATA.chapters.forEach(ch => {
     (ch.single || []).forEach(q => list.push({ ...q, type: "single", typeName: "单选题", chapterId: ch.id, chapterTitle: ch.title }));
-    (ch.multiple || []).forEach(q => list.push({ ...q, type: "multiple", typeName: "多选题", chapterId: ch.id, chapterTitle: ch.title }));
-    (ch.essay || []).forEach(q => list.push({ ...q, type: "essay", typeName: "问答题", chapterId: ch.id, chapterTitle: ch.title }));
     (ch.case || []).forEach(q => list.push({ ...q, type: "case", typeName: "案例分析题", chapterId: ch.id, chapterTitle: ch.title }));
   });
   return list;
@@ -14821,8 +14819,6 @@ function renderHome() {
   const typeFilters = [
     { key: "all", label: "全部题型" },
     { key: "single", label: "单选题" },
-    { key: "multiple", label: "多选题" },
-    { key: "essay", label: "问答题" },
     { key: "case", label: "案例分析" }
   ];
 
@@ -14841,8 +14837,6 @@ function renderHome() {
         </div>
         <div class="chapter-meta">
           <span>单选 ${(ch.single||[]).length}</span>
-          <span>多选 ${(ch.multiple||[]).length}</span>
-          <span>问答 ${(ch.essay||[]).length}</span>
           <span>案例 ${(ch.case||[]).length}</span>
           <span>知识点 ${(ch.knowledge||[]).length}条</span>
         </div>
@@ -14955,8 +14949,6 @@ function renderPractice() {
         <select class="btn btn-sm" onchange="state.pType=this.value;buildPracticeList();render();">
           <option value="all" ${state.pType==='all'?'selected':''}>全部题型</option>
           <option value="single" ${state.pType==='single'?'selected':''}>单选题</option>
-          <option value="multiple" ${state.pType==='multiple'?'selected':''}>多选题</option>
-          <option value="essay" ${state.pType==='essay'?'selected':''}>问答题</option>
           <option value="case" ${state.pType==='case'?'selected':''}>案例分析</option>
         </select>
         <select class="btn btn-sm" onchange="state.pOrder=this.value;buildPracticeList();render();">
@@ -15249,8 +15241,6 @@ function renderRecite() {
         <select class="btn btn-sm" onchange="state.rType=this.value;buildReciteList();render();">
           <option value="all" ${state.rType==='all'?'selected':''}>全部题型</option>
           <option value="single" ${state.rType==='single'?'selected':''}>单选题</option>
-          <option value="multiple" ${state.rType==='multiple'?'selected':''}>多选题</option>
-          <option value="essay" ${state.rType==='essay'?'selected':''}>问答题</option>
           <option value="case" ${state.rType==='case'?'selected':''}>案例分析</option>
         </select>
         <button class="btn btn-sm ${state.rMaskAll?'btn-primary':''}" onclick="state.rMaskAll=!state.rMaskAll;render();">
