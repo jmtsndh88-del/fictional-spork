@@ -101,179 +101,331 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
 </div>
 
 <script>
-/* 云同步：同步码对象只存指针，进度本体分片存 Telegra.ph（restful-api.dev 上限约 1KB） */
+/* 云同步：Altare 自建（配置后）→ KVdb 分片 → Telegra.ph 备用；同步码不变 */
 (function(){
  var API="https://api.restful-api.dev/objects";
  var TG="https://api.telegra.ph/";
+ var KV="https://kvdb.io/LVbC9LRMd5GNLhdfvNqFu1";
+ var ALT=""; /* Altare 隧道地址，配置后填入 */
  var SUBJECTS={neike:"neike_progress_v1",fuchanke:"nursing_exam_progress_v1",xuexitong:"xxt-fuchanke-v1",waike:"waike_progress_v1"};
  var code=null; try{code=localStorage.getItem("sync_code")}catch(e){}
+ var chunkCache={};
  var btn=document.getElementById("syncBtn"), state=document.getElementById("syncState");
  function setState(t){state.textContent=t}
  if(code) setState("已开启 · 点此同步全部");
- function local(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
- function ts(k){try{return +(localStorage.getItem(k+"_ts")||0)}catch(e){return 0}}
- function mergeData(mine, remote, remoteNewer){
-   if(!mine) return remote;
-   if(!remote) return mine;
-   var out={}, keys={};
-   Object.keys(mine).forEach(function(k){keys[k]=1});
-   Object.keys(remote).forEach(function(k){keys[k]=1});
-   Object.keys(keys).forEach(function(k){
-     var a=mine[k], b=remote[k];
-     var aObj=a&&typeof a==="object"&&!Array.isArray(a);
-     var bObj=b&&typeof b==="object"&&!Array.isArray(b);
-     if(aObj&&bObj){
-       var m={}, older=remoteNewer?a:b, newer=remoteNewer?b:a;
-       Object.keys(older).forEach(function(q){m[q]=older[q]});
-       Object.keys(newer).forEach(function(q){m[q]=newer[q]});
-       out[k]=m;
-     } else if(a===undefined){ out[k]=b; }
-     else if(b===undefined){ out[k]=a; }
-     else { out[k]=remoteNewer?b:a; }
+  function localData(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } }
+  function localTs(k){ try { return +(localStorage.getItem(k + "_ts") || 0); } catch(e){ return 0; } }
+  function setLocalTs(k, t){ try { localStorage.setItem(k + "_ts", String(t)); } catch(e){} }
+  function mergeData(mine, remote, remoteNewer){
+    if(!mine) return remote;
+    if(!remote) return mine;
+    var out={}, keys={};
+    Object.keys(mine).forEach(function(k){keys[k]=1});
+    Object.keys(remote).forEach(function(k){keys[k]=1});
+    Object.keys(keys).forEach(function(k){
+      var a=mine[k], b=remote[k];
+      var aObj=a&&typeof a==="object"&&!Array.isArray(a);
+      var bObj=b&&typeof b==="object"&&!Array.isArray(b);
+      if(aObj&&bObj){
+        var m={}, older=remoteNewer?a:b, newer=remoteNewer?b:a;
+        Object.keys(older).forEach(function(q){m[q]=older[q]});
+        Object.keys(newer).forEach(function(q){m[q]=newer[q]});
+        out[k]=m;
+      } else if(a===undefined){ out[k]=b; }
+      else if(b===undefined){ out[k]=a; }
+      else { out[k]=remoteNewer?b:a; }
+    });
+    return out;
+  }
+  function stageErr(stage, e){
+    var msg = e && e.name === "AbortError" ? "超时" : (e && e.message || "网络错误");
+    var err = new Error(stage + msg); err.stage = stage; return err;
+  }
+  function fetchT(url, opts, stage){
+    opts = opts || {};
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function(r){
+      if (timer) clearTimeout(timer);
+      return r;
+    }).catch(function(e){
+      if (timer) clearTimeout(timer);
+      throw stageErr(stage, e);
+    });
+  }
+  function httpJson(url, opts, stage){
+    return fetchT(url, opts, stage).then(function(r){
+      if (!r.ok) throw stageErr(stage, new Error("HTTP " + r.status));
+      return r.json().catch(function(){ throw stageErr(stage, new Error("返回异常")); });
+    });
+  }
+  /* ---- KVdb 分片存储 ---- */
+  function hashCode(s){
+    function cyrb(str, seed){
+      var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+      for (var i = 0; i < str.length; i++){
+        var ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+    }
+    return cyrb(s, 0) + cyrb(s, 97);
+  }
+  function kvKey(subject, part){ return "n:" + hashCode(code) + ":" + subject + ":" + part; }
+  function kvGet(key){
+    return fetchT(KV + "/" + encodeURIComponent(key), {}, "云端读取").then(function(r){
+      if (r.status === 404) return null;
+      if (!r.ok) throw stageErr("云端读取", new Error("HTTP " + r.status));
+      return r.text();
+    });
+  }
+  function kvPut(key, val){
+    return fetchT(KV + "/" + encodeURIComponent(key),
+      {method:"PUT", body:val, keepalive:true}, "云端写入").then(function(r){
+      if (!r.ok) throw stageErr("云端写入", new Error("HTTP " + r.status));
+      return true;
+    });
+  }
+  function kvFetch(subject){
+    return kvGet(kvKey(subject, "meta")).then(function(metaStr){
+      if (!metaStr) return null;
+      var meta = JSON.parse(metaStr);
+      var jobs = [];
+      for (var i = 0; i < meta.chunks; i++) jobs.push(kvGet(kvKey(subject, i)));
+      return Promise.all(jobs).then(function(parts){
+        if (parts.some(function(p){ return p === null; }))
+          throw stageErr("云端读取", new Error("数据不完整"));
+        parts.forEach(function(p, i){ chunkCache[subject + ":" + i] = p; });
+        return {ts: meta.ts || 0, data: JSON.parse(parts.join(""))};
+      });
+    });
+  }
+  function kvSave(subject, ts, data){
+    var str = JSON.stringify(data), chunks = [];
+    for (var i = 0; i < str.length; i += 4000) chunks.push(str.slice(i, i + 4000));
+    if (!chunks.length) chunks.push("");
+    var jobs = chunks.map(function(c, i){
+      if (chunkCache[subject + ":" + i] === c) return Promise.resolve();
+      return kvPut(kvKey(subject, i), c).then(function(){ chunkCache[subject + ":" + i] = c; });
+    });
+    return Promise.all(jobs).then(function(){
+      return kvPut(kvKey(subject, "meta"), JSON.stringify({ts:ts, chunks:chunks.length}));
+    });
+  }
+  /* ---- Altare 自建服务（全科目） ---- */
+  function altFetchAll(){
+    return httpJson(ALT + "/sync/" + encodeURIComponent(code), {}, "自建云端读取")
+      .then(function(j){ return (j && j.data) || {}; });
+  }
+  function altSaveAll(all){
+    return httpJson(ALT + "/sync/" + encodeURIComponent(code),
+      {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(all)},
+      "自建云端写入");
+  }
+  /* ---- Telegra.ph 备用（旧数据迁移） ---- */
+  function tg(method, params){
+    var body = Object.keys(params).map(function(k){
+      return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+    }).join("&");
+    return httpJson(TG + method, {method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:body}, "备用云端")
+    .then(function(j){
+      if (!j.ok) throw stageErr("备用云端", new Error(j.error || "云端错误"));
+      return j.result;
+    });
+  }
+  function encodeAll(all){ return btoa(unescape(encodeURIComponent(JSON.stringify(all)))); }
+  function decodeAll(s){ return JSON.parse(decodeURIComponent(escape(atob(s)))); }
+  function nodes(text){
+    var out = [];
+    for (var i = 0; i < text.length; i += 4000)
+      out.push({tag:"p", children:[text.slice(i, i + 4000)]});
+    return JSON.stringify(out.length ? out : [{tag:"p", children:[""]}]);
+  }
+  function cachedPointer(){
+    try { return JSON.parse(localStorage.getItem("sync_tg_pointer") || "null"); } catch(e){ return null; }
+  }
+  function cachePointer(p){
+    try { localStorage.setItem("sync_tg_pointer", JSON.stringify(p)); } catch(e){}
+  }
+  function tgSkip(manual){
+    if (manual) return false;
+    try { return Date.now() < +(localStorage.getItem("sync_tg_fail_until") || 0); } catch(e){ return false; }
+  }
+  function tgMarkFail(){
+    try { localStorage.setItem("sync_tg_fail_until", String(Date.now() + 30 * 60000)); } catch(e){}
+  }
+  function fetchCloud(){
+    var cached = cachedPointer();
+    var getPointer = cached && cached.pages && cached.pages.length
+      ? Promise.resolve({pointer:cached, legacy:{}})
+      : httpJson(API + "/" + code, {}, "读同步指针").then(function(j){
+          var data = (j && j.data) || {};
+          var legacy = {};
+          Object.keys(data).forEach(function(k){ if (k !== "_tg") legacy[k] = data[k]; });
+          return {pointer: data._tg || null, legacy: legacy};
+        });
+    return getPointer.then(function(res){
+      var pointer = res.pointer;
+      if (!pointer || !pointer.pages || !pointer.pages.length)
+        return {all: res.legacy, pointer: pointer};
+      var chain = Promise.resolve("");
+      pointer.pages.forEach(function(path){
+        chain = chain.then(function(acc){
+          return httpJson(TG + "getPage/" + path + "?return_content=true", {}, "备用云端读取")
+          .then(function(pj){
+            if (!pj.ok) throw stageErr("备用云端读取", new Error(pj.error || "失败"));
+            var text = "";
+            (pj.result.content || []).forEach(function(n){
+              if (n.children) n.children.forEach(function(c){
+                if (typeof c === "string") text += c;
+              });
+            });
+            return acc + text;
+          });
+        });
+      });
+      return chain.then(function(b64){
+        var all = b64 ? decodeAll(b64) : {};
+        Object.keys(res.legacy).forEach(function(k){ if (!all[k]) all[k] = res.legacy[k]; });
+        return {all: all, pointer: pointer};
+      });
+    });
+  }
+  function saveCloud(all, pointer){
+    var b64 = encodeAll(all), chunks = [];
+    for (var i = 0; i < b64.length; i += 40000) chunks.push(b64.slice(i, i + 40000));
+    if (!chunks.length) chunks.push("");
+    var ensure = pointer && pointer.token ? Promise.resolve(pointer)
+      : tg("createAccount", {short_name:"nursingsync", author_name:"sync"})
+        .then(function(r){ return {token: r.access_token, pages: []}; });
+    return ensure.then(function(ptr){
+      var pages = (ptr.pages || []).slice(), chain = Promise.resolve();
+      chunks.forEach(function(chunk, idx){
+        chain = chain.then(function(){
+          if (pages[idx]) {
+            return tg("editPage/" + pages[idx], {access_token: ptr.token,
+              title: "nursing-sync-" + idx, content: nodes(chunk), return_content: "false"});
+          }
+          return tg("createPage", {access_token: ptr.token,
+            title: "nursing-sync-" + idx, content: nodes(chunk), return_content: "false"})
+          .then(function(r){ pages[idx] = r.path; });
+        });
+      });
+      return chain.then(function(){
+        var finalPointer = {token: ptr.token, pages: pages.slice(0, chunks.length)};
+        var old = cachedPointer();
+        cachePointer(finalPointer);
+        if (old && JSON.stringify(old) === JSON.stringify(finalPointer)) return true;
+        return httpJson(API + "/" + code, {method:"PUT",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({name:"nursing-sync", data:{_tg:finalPointer}})}, "写同步指针");
+      });
+    });
+  }
+
+ function fetchAll(manual){
+  var errors=[];
+  var tryAlt = ALT ? altFetchAll().catch(function(e){ errors.push(e.message); return undefined; })
+                   : Promise.resolve(undefined);
+  return tryAlt.then(function(altAll){
+   if (altAll && Object.keys(altAll).length) return altAll;
+   var names=Object.keys(SUBJECTS);
+   return Promise.all(names.map(function(s){
+     return kvFetch(s).then(function(r){ return [s,r]; })
+       .catch(function(e){ errors.push(e.message); return [s,undefined]; });
+   })).then(function(pairs){
+     var all={}, any=false, kvOk=false;
+     pairs.forEach(function(p){ if(p[1]){all[p[0]]=p[1];any=true;} if(p[1]!==undefined)kvOk=true; });
+     if (any) return all;
+     if (altAll) return altAll;
+     if (tgSkip(manual)) { if(!kvOk) throw new Error(errors.join("；")); return all; }
+     return fetchCloud().then(function(res){ return res.all; })
+       .catch(function(e){ tgMarkFail(); errors.push(e.message);
+         if(!kvOk) throw new Error(errors.join("；")); return all; });
    });
-   return out;
+  });
  }
- function httpJson(url,opts){
-   return fetch(url,opts).then(function(r){
-     if(!r.ok) throw new Error("HTTP "+r.status);
-     return r.json();
+ function saveAll(all, manual){
+  var errors=[];
+  var tryAlt = ALT ? altSaveAll(all).then(function(){return true;})
+       .catch(function(e){ errors.push(e.message); return false; })
+     : Promise.resolve(false);
+  return tryAlt.then(function(done){
+   if(done) return true;
+   var names=Object.keys(all);
+   return Promise.all(names.map(function(s){
+     return kvSave(s, all[s].ts, all[s].data);
+   })).then(function(){ return true; }).catch(function(e){
+     errors.push(e.message);
+     if (tgSkip(manual)) throw new Error(errors.join("；"));
+     return fetchCloud().then(function(res){
+       Object.keys(all).forEach(function(s){ res.all[s]=all[s]; });
+       return saveCloud(res.all, res.pointer);
+     }).then(function(){ return true; })
+     .catch(function(e2){ tgMarkFail(); errors.push(e2.message); throw new Error(errors.join("；")); });
    });
- }
- function tg(method,params){
-   var body=Object.keys(params).map(function(k){
-     return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
-   }).join("&");
-   return httpJson(TG+method,{method:"POST",
-     headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body})
-   .then(function(j){
-     if(!j.ok) throw new Error(j.error||"云端错误");
-     return j.result;
-   });
- }
- function nodes(text){
-   var out=[];
-   for(var i=0;i<text.length;i+=4000)
-     out.push({tag:"p",children:[text.slice(i,i+4000)]});
-   return JSON.stringify(out.length?out:[{tag:"p",children:[""]}]);
- }
- function fetchCloud(){
-   return httpJson(API+"/"+code).then(function(j){
-     var data=(j&&j.data)||{};
-     var pointer=data._tg||null;
-     var legacy={};
-     Object.keys(data).forEach(function(k){if(k!=="_tg")legacy[k]=data[k]});
-     if(!pointer||!pointer.pages||!pointer.pages.length)
-       return {all:legacy,pointer:pointer};
-     var chain=Promise.resolve("");
-     pointer.pages.forEach(function(path){
-       chain=chain.then(function(acc){
-         return httpJson(TG+"getPage/"+path+"?return_content=true")
-         .then(function(pj){
-           if(!pj.ok) throw new Error(pj.error||"云端读取失败");
-           var text="";
-           (pj.result.content||[]).forEach(function(n){
-             if(n.children)n.children.forEach(function(c){
-               if(typeof c==="string")text+=c;
-             });
-           });
-           return acc+text;
-         });
-       });
-     });
-     return chain.then(function(b64){
-       var all=b64?JSON.parse(decodeURIComponent(escape(atob(b64)))):{};
-       Object.keys(legacy).forEach(function(k){if(!all[k])all[k]=legacy[k]});
-       return {all:all,pointer:pointer};
-     });
-   });
- }
- function saveCloud(all,pointer){
-   var b64=btoa(unescape(encodeURIComponent(JSON.stringify(all))));
-   var chunks=[];
-   for(var i=0;i<b64.length;i+=40000)chunks.push(b64.slice(i,i+40000));
-   if(!chunks.length)chunks.push("");
-   var ensure=pointer&&pointer.token?Promise.resolve(pointer)
-     :tg("createAccount",{short_name:"nursingsync",author_name:"sync"})
-      .then(function(r){return {token:r.access_token,pages:[]}});
-   return ensure.then(function(ptr){
-     var pages=(ptr.pages||[]).slice();
-     var chain=Promise.resolve();
-     chunks.forEach(function(chunk,idx){
-       chain=chain.then(function(){
-         if(pages[idx]){
-           return tg("editPage/"+pages[idx],{access_token:ptr.token,
-             title:"nursing-sync-"+idx,content:nodes(chunk),return_content:"false"});
-         }
-         return tg("createPage",{access_token:ptr.token,
-           title:"nursing-sync-"+idx,content:nodes(chunk),return_content:"false"})
-         .then(function(r){pages[idx]=r.path});
-       });
-     });
-     return chain.then(function(){
-       return httpJson(API+"/"+code,{method:"PUT",
-         headers:{"Content-Type":"application/json"},
-         body:JSON.stringify({name:"nursing-sync",
-           data:{_tg:{token:ptr.token,pages:pages.slice(0,chunks.length)}}})});
-     });
-   });
+  });
  }
  function syncAll(manual){
-   if(!code) return;
-   btn.textContent="同步中…";
-   fetchCloud().then(function(res){
-     var all=res.all, changed=false, now=Date.now();
-     Object.keys(SUBJECTS).forEach(function(s){
-       var k=SUBJECTS[s], remote=all[s], mine=local(k);
-       if(remote&&remote.data&&mine){
-         var merged=mergeData(mine,remote.data,(remote.ts||0)>=ts(k));
-         var mergedStr=JSON.stringify(merged);
-         if(mergedStr!==JSON.stringify(mine)) changed=true;
-         try{localStorage.setItem(k,mergedStr)}catch(e){}
-         if(mergedStr!==JSON.stringify(remote.data)){
-           all[s]={ts:now,data:merged};
-           try{localStorage.setItem(k+"_ts",String(now))}catch(e){}
-         } else {
-           try{localStorage.setItem(k+"_ts",String(Math.max(remote.ts||0,ts(k))))}catch(e){}
-         }
-       } else if(remote&&remote.data){
-         try{localStorage.setItem(k,JSON.stringify(remote.data));localStorage.setItem(k+"_ts",String(remote.ts||now))}catch(e){}
-         changed=true;
-       } else if(mine){
-         all[s]={ts:Math.max(now,ts(k)),data:mine};
-         try{localStorage.setItem(k+"_ts",String(all[s].ts))}catch(e){}
-       }
-     });
-     return saveCloud(all,res.pointer).then(function(){
-       btn.textContent="一键同步"; setState("已同步全部科目 ✓");
-       if(manual) alert(changed?"同步完成，进度已更新。":"同步完成，全部科目已是最新。");
-     });
-   }).catch(function(e){
-     btn.textContent="一键同步";
-     setState("同步失败（"+e.message+"），点此重试");
-     if(manual) alert("同步失败（"+e.message+"），检查同步码和网络后重试。");
+  if(!code) return;
+  btn.textContent="同步中…";
+  fetchAll(manual).then(function(all){
+   var changed=false, now=Date.now();
+   Object.keys(SUBJECTS).forEach(function(s){
+    var k=SUBJECTS[s], remote=all[s], mine=localData(k);
+    if(remote&&remote.data&&mine){
+     var merged=mergeData(mine,remote.data,(remote.ts||0)>=localTs(k));
+     var mergedStr=JSON.stringify(merged);
+     if(mergedStr!==JSON.stringify(mine)) changed=true;
+     try{localStorage.setItem(k,mergedStr)}catch(e){}
+     if(mergedStr!==JSON.stringify(remote.data)){
+      all[s]={ts:now,data:merged}; setLocalTs(k,now);
+     } else setLocalTs(k,Math.max(remote.ts||0,localTs(k)));
+    } else if(remote&&remote.data){
+     try{localStorage.setItem(k,JSON.stringify(remote.data))}catch(e){}
+     setLocalTs(k,remote.ts||now); changed=true;
+    } else if(mine){
+     all[s]={ts:Math.max(now,localTs(k)),data:mine}; setLocalTs(k,all[s].ts);
+    }
    });
+   return saveAll(all, manual).then(function(){
+    btn.textContent="一键同步"; setState("已同步全部科目 ✓");
+    if(manual) alert(changed?"同步完成，进度已更新。":"同步完成，全部科目已是最新。");
+   });
+  }).catch(function(e){
+   btn.textContent="一键同步";
+   setState("同步失败（"+e.message+"），点此重试");
+   if(manual) alert("同步失败（"+e.message+"），检查同步码和网络后重试。");
+  });
  }
  btn.onclick=function(){
-   if(code){
-     var v=prompt("你的同步码（换设备时输入这个）：\n"+code+"\n\n点确定同步全部科目；输入别人的码可切换账号。",code);
-     if(v===null) return;
-     if(v.trim()&&v.trim()!==code){code=v.trim();try{localStorage.setItem("sync_code",code)}catch(e){}}
+  if(code){
+   var v=prompt("你的同步码（换设备时输入这个）：\n"+code+"\n\n点确定同步全部科目；输入别人的码可切换账号。",code);
+   if(v===null) return;
+   if(v.trim()&&v.trim()!==code){code=v.trim();chunkCache={};
+     try{localStorage.setItem("sync_code",code);localStorage.removeItem("sync_tg_pointer")}catch(e){}}
+   syncAll(true);
+  } else {
+   var v=prompt("输入你的同步码恢复全部科目进度；\n没有就留空，点确定自动生成：","");
+   if(v===null) return;
+   if(v.trim()){code=v.trim();try{localStorage.setItem("sync_code",code)}catch(e){} syncAll(true);}
+   else{
+    btn.textContent="生成中…";
+    httpJson(API,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:"nursing-sync",data:{}})},"生成同步码")
+    .then(function(j){
+     if(!j.id) throw new Error("生成同步码失败");
+     code=j.id; try{localStorage.setItem("sync_code",code)}catch(e){}
+     alert("你的同步码是：\n"+code+"\n\n记下来，换设备在主界面输入它，全部科目一起恢复。别发给别人。");
      syncAll(true);
-   } else {
-     var v=prompt("输入你的同步码恢复全部科目进度；\n没有就留空，点确定自动生成：","");
-     if(v===null) return;
-     if(v.trim()){code=v.trim();try{localStorage.setItem("sync_code",code)}catch(e){} syncAll(true);}
-     else{
-       btn.textContent="生成中…";
-       httpJson(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"nursing-sync",data:{}})})
-       .then(function(j){
-         if(!j.id) throw new Error("生成失败");
-         code=j.id; try{localStorage.setItem("sync_code",code)}catch(e){}
-         alert("你的同步码是：\n"+code+"\n\n记下来，换设备在主界面输入它，全部科目一起恢复。别发给别人。");
-         syncAll(true);
-       }).catch(function(e){btn.textContent="一键同步";alert("生成失败（"+e.message+"），检查网络再试。")});
-     }
+    }).catch(function(e){btn.textContent="一键同步";alert("生成失败（"+e.message+"），检查网络再试。")});
    }
+  }
  };
  if(code) syncAll(false);
 })();
