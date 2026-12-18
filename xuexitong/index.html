@@ -392,7 +392,7 @@ render();
    var y=window.scrollY||0;
    if(window.innerWidth<=640){
      if(y>70&&y>lastY+2)document.body.classList.add('chrome-hidden');
-     else if(y<lastY-2||y<40)document.body.classList.remove('chrome-hidden');
+     else if((y<lastY-2||y<40)&&Date.now()>(window.__chromeLock||0))document.body.classList.remove('chrome-hidden');
    } else document.body.classList.remove('chrome-hidden');
    lastY=y;ticking=false;
  }
@@ -420,6 +420,22 @@ render();
  var orig=window.go;
  if(typeof orig==='function'){
   window.go=function(v){document.body.classList.toggle('not-home',v!=='home');return orig.apply(this,arguments)};
+ }
+})();
+</script>
+<script>
+(function(){
+ var origMove=window.move;
+ if(typeof origMove==='function'){
+  window.move=function(d){
+   var wasHidden=document.body.classList.contains('chrome-hidden');
+   var r=origMove.apply(this,arguments);
+   if(wasHidden&&window.innerWidth<=640){
+     window.__chromeLock=Date.now()+600;
+     document.body.classList.add('chrome-hidden');
+   }
+   return r;
+  };
  }
 })();
 </script>
