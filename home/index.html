@@ -101,8 +101,10 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
 </div>
 
 <script>
+/* 云同步：同步码对象只存指针，进度本体分片存 Telegra.ph（restful-api.dev 上限约 1KB） */
 (function(){
  var API="https://api.restful-api.dev/objects";
+ var TG="https://api.telegra.ph/";
  var SUBJECTS={neike:"neike_progress_v1",fuchanke:"nursing_exam_progress_v1",xuexitong:"xxt-fuchanke-v1",waike:"waike_progress_v1"};
  var code=null; try{code=localStorage.getItem("sync_code")}catch(e){}
  var btn=document.getElementById("syncBtn"), state=document.getElementById("syncState");
@@ -131,12 +133,95 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
    });
    return out;
  }
-
+ function httpJson(url,opts){
+   return fetch(url,opts).then(function(r){
+     if(!r.ok) throw new Error("HTTP "+r.status);
+     return r.json();
+   });
+ }
+ function tg(method,params){
+   var body=Object.keys(params).map(function(k){
+     return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
+   }).join("&");
+   return httpJson(TG+method,{method:"POST",
+     headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body})
+   .then(function(j){
+     if(!j.ok) throw new Error(j.error||"云端错误");
+     return j.result;
+   });
+ }
+ function nodes(text){
+   var out=[];
+   for(var i=0;i<text.length;i+=4000)
+     out.push({tag:"p",children:[text.slice(i,i+4000)]});
+   return JSON.stringify(out.length?out:[{tag:"p",children:[""]}]);
+ }
+ function fetchCloud(){
+   return httpJson(API+"/"+code).then(function(j){
+     var data=(j&&j.data)||{};
+     var pointer=data._tg||null;
+     var legacy={};
+     Object.keys(data).forEach(function(k){if(k!=="_tg")legacy[k]=data[k]});
+     if(!pointer||!pointer.pages||!pointer.pages.length)
+       return {all:legacy,pointer:pointer};
+     var chain=Promise.resolve("");
+     pointer.pages.forEach(function(path){
+       chain=chain.then(function(acc){
+         return httpJson(TG+"getPage/"+path+"?return_content=true")
+         .then(function(pj){
+           if(!pj.ok) throw new Error(pj.error||"云端读取失败");
+           var text="";
+           (pj.result.content||[]).forEach(function(n){
+             if(n.children)n.children.forEach(function(c){
+               if(typeof c==="string")text+=c;
+             });
+           });
+           return acc+text;
+         });
+       });
+     });
+     return chain.then(function(b64){
+       var all=b64?JSON.parse(decodeURIComponent(escape(atob(b64)))):{};
+       Object.keys(legacy).forEach(function(k){if(!all[k])all[k]=legacy[k]});
+       return {all:all,pointer:pointer};
+     });
+   });
+ }
+ function saveCloud(all,pointer){
+   var b64=btoa(unescape(encodeURIComponent(JSON.stringify(all))));
+   var chunks=[];
+   for(var i=0;i<b64.length;i+=40000)chunks.push(b64.slice(i,i+40000));
+   if(!chunks.length)chunks.push("");
+   var ensure=pointer&&pointer.token?Promise.resolve(pointer)
+     :tg("createAccount",{short_name:"nursingsync",author_name:"sync"})
+      .then(function(r){return {token:r.access_token,pages:[]}});
+   return ensure.then(function(ptr){
+     var pages=(ptr.pages||[]).slice();
+     var chain=Promise.resolve();
+     chunks.forEach(function(chunk,idx){
+       chain=chain.then(function(){
+         if(pages[idx]){
+           return tg("editPage/"+pages[idx],{access_token:ptr.token,
+             title:"nursing-sync-"+idx,content:nodes(chunk),return_content:"false"});
+         }
+         return tg("createPage",{access_token:ptr.token,
+           title:"nursing-sync-"+idx,content:nodes(chunk),return_content:"false"})
+         .then(function(r){pages[idx]=r.path});
+       });
+     });
+     return chain.then(function(){
+       return httpJson(API+"/"+code,{method:"PUT",
+         headers:{"Content-Type":"application/json"},
+         body:JSON.stringify({name:"nursing-sync",
+           data:{_tg:{token:ptr.token,pages:pages.slice(0,chunks.length)}}})});
+     });
+   });
+ }
  function syncAll(manual){
    if(!code) return;
    btn.textContent="同步中…";
-   fetch(API+"/"+code).then(function(r){return r.json()}).then(function(j){
-     var all=(j&&j.data)||{}, changed=false, now=Date.now();
+   fetchCloud().then(function(res){
+     var all=res.all, changed=false, now=Date.now();
      Object.keys(SUBJECTS).forEach(function(s){
        var k=SUBJECTS[s], remote=all[s], mine=local(k);
        if(remote&&remote.data&&mine){
@@ -158,12 +243,15 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
          try{localStorage.setItem(k+"_ts",String(all[s].ts))}catch(e){}
        }
      });
-     return fetch(API+"/"+code,{method:"PUT",headers:{"Content-Type":"application/json"},
-       body:JSON.stringify({name:"nursing-sync",data:all})}).then(function(){
+     return saveCloud(all,res.pointer).then(function(){
        btn.textContent="一键同步"; setState("已同步全部科目 ✓");
        if(manual) alert(changed?"同步完成，进度已更新。":"同步完成，全部科目已是最新。");
      });
-   }).catch(function(){btn.textContent="一键同步";setState("同步失败，检查网络")});
+   }).catch(function(e){
+     btn.textContent="一键同步";
+     setState("同步失败（"+e.message+"），点此重试");
+     if(manual) alert("同步失败（"+e.message+"），检查同步码和网络后重试。");
+   });
  }
  btn.onclick=function(){
    if(code){
@@ -177,13 +265,13 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
      if(v.trim()){code=v.trim();try{localStorage.setItem("sync_code",code)}catch(e){} syncAll(true);}
      else{
        btn.textContent="生成中…";
-       fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"nursing-sync",data:{}})})
-       .then(function(r){return r.json()}).then(function(j){
-         if(!j.id) throw 0;
+       httpJson(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"nursing-sync",data:{}})})
+       .then(function(j){
+         if(!j.id) throw new Error("生成失败");
          code=j.id; try{localStorage.setItem("sync_code",code)}catch(e){}
          alert("你的同步码是：\n"+code+"\n\n记下来，换设备在主界面输入它，全部科目一起恢复。别发给别人。");
          syncAll(true);
-       }).catch(function(){btn.textContent="一键同步";alert("生成失败，检查网络再试。")});
+       }).catch(function(e){btn.textContent="一键同步";alert("生成失败（"+e.message+"），检查网络再试。")});
      }
    }
  };

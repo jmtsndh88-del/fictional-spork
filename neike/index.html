@@ -1877,12 +1877,15 @@ render();
 })();
 </script>
 <script>
-/* ===== 云同步：同步码一人一个，进度跨设备 ===== */
+/* ===== 云同步：同步码一人一个，进度跨设备 =====
+   存储：同步码对象只存指针（小），进度本体分片存 Telegra.ph 页面。
+   原因：restful-api.dev 对象上限约 1KB，超限返回 500，旧版未查状态造成假成功。 */
 (function(){
   var SUBJECT = "neike", PKEY = "neike_progress_v1";
   var API = "https://api.restful-api.dev/objects";
+  var TG = "https://api.telegra.ph/";
   var code = null; try { code = localStorage.getItem("sync_code"); } catch(e){}
-  var lastHash = "", pushTimer = null, pulling = false;
+  var lastHash = "", pushTimer = null, pulling = false, pushing = false;
 
   function localData(){ try { return JSON.parse(localStorage.getItem(PKEY) || "null"); } catch(e){ return null; } }
   function localTs(){ try { return +(localStorage.getItem(PKEY + "_ts") || 0); } catch(e){ return 0; } }
@@ -1908,11 +1911,105 @@ render();
     });
     return out;
   }
-
+  function httpJson(url, opts){
+    return fetch(url, opts).then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function tg(method, params){
+    var body = Object.keys(params).map(function(k){
+      return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+    }).join("&");
+    return httpJson(TG + method, {method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:body})
+    .then(function(j){
+      if (!j.ok) throw new Error(j.error || "云端错误");
+      return j.result;
+    });
+  }
+  function encodeAll(all){
+    return btoa(unescape(encodeURIComponent(JSON.stringify(all))));
+  }
+  function decodeAll(s){
+    return JSON.parse(decodeURIComponent(escape(atob(s))));
+  }
+  function nodes(text){
+    var out = [];
+    for (var i = 0; i < text.length; i += 4000)
+      out.push({tag:"p", children:[text.slice(i, i + 4000)]});
+    return JSON.stringify(out.length ? out : [{tag:"p", children:[""]}]);
+  }
+  /* 读取云端全部科目，返回 {all, pointer}；同步码不存在抛错 */
+  function fetchCloud(){
+    return httpJson(API + "/" + code).then(function(j){
+      var data = (j && j.data) || {};
+      var pointer = data._tg || null;
+      var legacy = {};
+      Object.keys(data).forEach(function(k){ if (k !== "_tg") legacy[k] = data[k]; });
+      if (!pointer || !pointer.pages || !pointer.pages.length)
+        return {all: legacy, pointer: pointer};
+      var chain = Promise.resolve("");
+      pointer.pages.forEach(function(path){
+        chain = chain.then(function(acc){
+          return httpJson(TG + "getPage/" + path + "?return_content=true")
+          .then(function(pj){
+            if (!pj.ok) throw new Error(pj.error || "云端读取失败");
+            var text = "";
+            (pj.result.content || []).forEach(function(n){
+              if (n.children) n.children.forEach(function(c){
+                if (typeof c === "string") text += c;
+              });
+            });
+            return acc + text;
+          });
+        });
+      });
+      return chain.then(function(b64){
+        var all = b64 ? decodeAll(b64) : {};
+        Object.keys(legacy).forEach(function(k){
+          if (!all[k]) all[k] = legacy[k];
+        });
+        return {all: all, pointer: pointer};
+      });
+    });
+  }
+  /* 把全部科目写回云端，全部成功才 resolve */
+  function saveCloud(all, pointer){
+    var b64 = encodeAll(all);
+    var chunks = [];
+    for (var i = 0; i < b64.length; i += 40000) chunks.push(b64.slice(i, i + 40000));
+    if (!chunks.length) chunks.push("");
+    var ensure = pointer && pointer.token ? Promise.resolve(pointer)
+      : tg("createAccount", {short_name:"nursingsync", author_name:"sync"})
+        .then(function(r){ return {token: r.access_token, pages: []}; });
+    return ensure.then(function(ptr){
+      var pages = (ptr.pages || []).slice();
+      var chain = Promise.resolve();
+      chunks.forEach(function(chunk, idx){
+        chain = chain.then(function(){
+          if (pages[idx]) {
+            return tg("editPage/" + pages[idx], {access_token: ptr.token,
+              title: "nursing-sync-" + idx, content: nodes(chunk), return_content: "false"});
+          }
+          return tg("createPage", {access_token: ptr.token,
+            title: "nursing-sync-" + idx, content: nodes(chunk), return_content: "false"})
+          .then(function(r){ pages[idx] = r.path; });
+        });
+      });
+      return chain.then(function(){
+        var finalPages = pages.slice(0, chunks.length);
+        return httpJson(API + "/" + code, {method:"PUT",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({name:"nursing-sync",
+            data:{_tg:{token: ptr.token, pages: finalPages}}})});
+      });
+    });
+  }
 
   function btn(){
     var b = document.createElement("button");
-    b.id = "syncBtn"; b.textContent = code ? "☁️ 已同步" : "☁️ 同步";
+    b.id = "syncBtn"; b.textContent = "☁️ 同步";
     b.style.cssText = "position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:80;padding:9px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.5);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 8px 24px rgba(31,38,135,.18);font-size:13px;font-weight:700;color:#0071e3;cursor:pointer;font-family:inherit";
     b.onclick = onClick;
     document.body.appendChild(b);
@@ -1920,11 +2017,13 @@ render();
   }
   var B = btn();
   function label(t){ B.textContent = t; }
+  function failLabel(e){ label("☁️ 同步失败"); }
 
   function onClick(){
     if (code) {
       var v = prompt("你的同步码（换设备时输入这个）：\n" + code + "\n\n输入别人的同步码可切换账号，留空取消。", code);
       if (v && v.trim() && v.trim() !== code) { setCode(v.trim()); pull(true); }
+      else if (v !== null) { pull(true); }
     } else {
       var v = prompt("输入你的同步码（换设备恢复进度）；\n没有就留空，点确定自动生成一个：", "");
       if (v === null) return;
@@ -1932,24 +2031,23 @@ render();
       else create();
     }
   }
-  function setCode(c){ code = c; try { localStorage.setItem("sync_code", c); } catch(e){} label("☁️ 已同步"); }
+  function setCode(c){ code = c; try { localStorage.setItem("sync_code", c); } catch(e){} label("☁️ 同步中…"); }
   function create(){
     label("☁️ 生成中…");
-    fetch(API, {method:"POST", headers:{"Content-Type":"application/json"},
+    httpJson(API, {method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({name:"nursing-sync", data:{}})})
-    .then(function(r){ return r.json(); })
     .then(function(j){
-      if (!j.id) throw 0;
+      if (!j.id) throw new Error("生成失败");
       setCode(j.id);
       alert("你的同步码是：\n" + j.id + "\n\n记下来，换设备时输入它就能恢复进度。别发给别人。");
       push(true);
-    }).catch(function(){ label("☁️ 同步"); alert("生成失败，检查网络再试。"); });
+    }).catch(function(e){ label("☁️ 同步"); alert("生成失败（" + e.message + "），检查网络再试。"); });
   }
   function pull(manual){
     if (!code || pulling) return; pulling = true; label("☁️ 同步中…");
-    fetch(API + "/" + code).then(function(r){ return r.json(); }).then(function(j){
-      pulling = false; label("☁️ 已同步");
-      var remote = j && j.data && j.data[SUBJECT];
+    fetchCloud().then(function(res){
+      pulling = false;
+      var remote = res.all[SUBJECT];
       var mine = localData();
       if (remote && remote.data) {
         var merged = mergeData(mine, remote.data, !mine || (remote.ts || 0) >= localTs());
@@ -1958,33 +2056,52 @@ render();
           try { localStorage.setItem(PKEY, mergedStr); } catch(e){}
           setLocalTs(Math.max(remote.ts || 0, localTs()));
           lastHash = mergedStr;
-          if (mergedStr !== JSON.stringify(remote.data)) { push(true); }
+          if (mergedStr !== JSON.stringify(remote.data)) {
+            if (manual) alert("进度已合并，正在上传并刷新。");
+            push(true).then(function(){ location.reload(); });
+            return;
+          }
+          label("☁️ 已同步");
           if (manual) alert("进度已合并恢复，页面将刷新。");
           location.reload();
           return;
         }
         if (mergedStr !== JSON.stringify(remote.data)) { push(true); return; }
+        label("☁️ 已同步");
+        if (manual) alert("已是最新，云端和本机一致。");
+        return;
       }
-      if (manual) { push(true); }
-    }).catch(function(){ pulling = false; label("☁️ 同步"); if (manual) alert("同步失败，检查同步码和网络。"); });
+      /* 云端还没有本科目：把本地进度上传（旧码首次迁移也走这里） */
+      if (mine) { push(true); return; }
+      label("☁️ 已同步");
+      if (manual) alert("云端暂无进度，刷题后会自动上传。");
+    }).catch(function(e){
+      pulling = false; failLabel(e);
+      if (manual) alert("同步失败（" + e.message + "），检查同步码和网络后点按钮重试。");
+    });
   }
   function push(force){
-    if (!code) return;
-    var data = localData(); if (!data) return;
+    if (!code || pushing) return Promise.resolve();
+    var data = localData(); if (!data) return Promise.resolve();
     var h = JSON.stringify(data);
-    if (!force && h === lastHash) return;
-    lastHash = h;
-    var ts = Date.now(); setLocalTs(ts);
-    fetch(API + "/" + code).then(function(r){ return r.json(); }).then(function(j){
-      var all = (j && j.data) || {};
+    if (!force && h === lastHash) return Promise.resolve();
+    pushing = true; label("☁️ 同步中…");
+    var ts = Date.now();
+    return fetchCloud().then(function(res){
+      var all = res.all;
       var remoteSub = all[SUBJECT];
       var mergedPush = remoteSub && remoteSub.data ? mergeData(data, remoteSub.data, false) : data;
       try { localStorage.setItem(PKEY, JSON.stringify(mergedPush)); } catch(e){}
-      lastHash = JSON.stringify(mergedPush);
       all[SUBJECT] = {ts: ts, data: mergedPush};
-      return fetch(API + "/" + code, {method:"PUT", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({name:"nursing-sync", data: all})});
-    }).then(function(){ label("☁️ 已同步"); }).catch(function(){ label("☁️ 待同步"); });
+      return saveCloud(all, res.pointer).then(function(){
+        setLocalTs(ts);
+        lastHash = JSON.stringify(mergedPush);
+        label("☁️ 已同步");
+      });
+    }).catch(function(e){
+      failLabel(e);
+      /* 失败不更新 lastHash，下个周期自动重试 */
+    }).then(function(){ pushing = false; });
   }
   setInterval(function(){
     if (!code) return;
