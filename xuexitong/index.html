@@ -227,7 +227,8 @@ function quiz(){
     if(recite||S.picked)h+=`<div class="ans">正确答案：<b>${q.a}</b>${S.picked&&S.picked!==q.a?'　你选了 '+S.picked:''}</div>`;
   }else{
     if(recite||S.show)h+=q.a?`<div class="ans"><b>参考答案</b>\n${esc(q.a)}</div>`:'<div class="ans">原书未给参考答案</div>';
-    else h+=`<div class="row"><button class="btn" onclick="S.show=true;render()">查看参考答案</button></div>`;
+    else h+=`<div class="row"><button class="btn" onclick="S.show=true;P.done[${q.n}]=1;save();render()">查看参考答案</button></div>`;
+    if(P.done[q.n])h+=`<div class="ans" style="background:rgba(46,230,168,.15)">✓ 已完成</div>`;
   }
   h+=`<div class="row">
     <button class="btn ghost" onclick="move(-1)">上一题</button>
