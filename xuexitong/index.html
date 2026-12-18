@@ -172,14 +172,16 @@ let S={tab:'home',g:0,idx:0,mode:'practice',picked:'',show:false,filter:'all',q:
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1600)}
-function go(tab){S.tab=tab;render();scrollTo(0,0)}
+function go(tab){S.tab=tab;if(tab==='practice'||tab==='recite'){S.filter='all';S.idx=firstUndone(S.g);S.picked='';S.show=false}render();scrollTo(0,0)}
 function list(){ // current filtered list
   let arr=S.tab==='wrong'?DATA.filter(q=>P.wrong[q.n]||P.fav[q.n]):groups[S.g];
   if(S.filter==='s')arr=arr.filter(q=>q.t==='s');
   if(S.filter==='c')arr=arr.filter(q=>q.t==='c');
   return arr;
 }
-function openGroup(g,mode){S.g=g;S.idx=0;S.picked='';S.show=false;S.filter='all';S.tab=mode;render();scrollTo(0,0)}
+function firstUndone(g){const arr=groups[g];const i=arr.findIndex(q=>!P.done[q.n]);return i<0?0:i}
+function openGroup(g,mode){S.g=g;S.idx=firstUndone(g);S.picked='';S.show=false;S.filter='all';S.tab=mode;render();scrollTo(0,0)}
+function resetGroup(){const arr=groups[S.g];if(!confirm('重置本组进度？已刷记录和错题都会清空，收藏保留。'))return;arr.forEach(q=>{delete P.done[q.n];delete P.wrong[q.n]});save();S.idx=0;S.picked='';S.show=false;render();toast('本组进度已重置')}
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
   const app=$('app');
@@ -206,7 +208,7 @@ function quiz(){
     <button class="${S.filter==='all'?'on':''}" onclick="setFilter('all')">全部</button>
     <button class="${S.filter==='s'?'on':''}" onclick="setFilter('s')">单选</button>
     <button class="${S.filter==='c'?'on':''}" onclick="setFilter('c')">案例</button></div>
-    ${S.tab!=='wrong'?`<select onchange="openGroup(+this.value,S.tab)">${groups.map((g,i)=>`<option value="${i}" ${i===S.g?'selected':''}>${g[0].n}–${g[g.length-1].n} 题</option>`).join('')}</select>`:''}
+    ${S.tab!=='wrong'?`<select onchange="openGroup(+this.value,S.tab)">${groups.map((g,i)=>`<option value="${i}" ${i===S.g?'selected':''}>${g[0].n}–${g[g.length-1].n} 题</option>`).join('')}</select>`:''}${S.tab!=='wrong'?`<button class="segbtn" onclick="resetGroup()" style="padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card-solid);color:var(--sub);font-size:14px;cursor:pointer">重置本组</button>`:''}
   </div>`;
   if(!arr.length)return h+`<div class="empty">${S.tab==='wrong'?'还没有错题或收藏<br>刷题时答错会自动收进来':'这一组没有这类题'}</div>`;
   if(S.idx>=arr.length)S.idx=arr.length-1;
