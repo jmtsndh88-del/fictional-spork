@@ -375,5 +375,32 @@ render();
   if (code) { lastHash = JSON.stringify(localData() || {}); pull(false); }
 })();
 </script>
-<style>@media(max-width:640px){#syncBtn{transition:transform .35s ease,opacity .35s ease}body.chrome-hidden #syncBtn{transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none}}</style></body>
+<style>@media(max-width:640px){#syncBtn{transition:transform .35s ease,opacity .35s ease}body.chrome-hidden #syncBtn{transform:translateY(calc(100% + 120px));opacity:0;pointer-events:none}}</style><style>
+@media(max-width:640px){
+ header,nav{transition:transform .35s ease,opacity .35s ease}
+ body.chrome-hidden header{transform:translateY(calc(-100% - 24px));opacity:0;pointer-events:none}
+ body.chrome-hidden nav{transform:translateY(calc(100% + 28px));opacity:0;pointer-events:none}
+}
+</style>
+<script>
+(function(){
+ var lastY=window.scrollY||0,ticking=false;
+ function onScroll(){
+   var y=window.scrollY||0;
+   if(window.innerWidth<=640){
+     if(y>140&&y>lastY+6)document.body.classList.add('chrome-hidden');
+     else if(y<lastY-6||y<60)document.body.classList.remove('chrome-hidden');
+   } else document.body.classList.remove('chrome-hidden');
+   lastY=y;ticking=false;
+ }
+ window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});
+ document.addEventListener('click',function(e){
+   if(window.innerWidth>640)return;
+   var t=e.target;
+   if(t.closest&&t.closest('header,nav,button,.opt,.option,a,input,select'))return;
+   document.body.classList.toggle('chrome-hidden');
+ });
+})();
+</script>
+</body>
 </html>
