@@ -179,7 +179,7 @@ function list(){ // current filtered list
   if(S.filter==='c')arr=arr.filter(q=>q.t==='c');
   return arr;
 }
-function firstUndone(g){const arr=groups[g];const i=arr.findIndex(q=>!P.done[q.n]);return i<0?0:i}
+function firstUndone(g){const arr=groups[g];let last=-1;arr.forEach((q,i)=>{if(P.done[q.n])last=i});return last+1<arr.length?last+1:0}
 function openGroup(g,mode){S.g=g;S.idx=firstUndone(g);S.picked='';S.show=false;S.filter='all';S.tab=mode;render();scrollTo(0,0)}
 function resetGroup(){const arr=groups[S.g];if(!confirm('重置本组进度？已刷记录和错题都会清空，收藏保留。'))return;arr.forEach(q=>{delete P.done[q.n];delete P.wrong[q.n]});save();S.idx=0;S.picked='';S.show=false;render();toast('本组进度已重置')}
 function render(){
