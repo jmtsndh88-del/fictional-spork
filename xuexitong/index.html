@@ -193,7 +193,8 @@ function home(){
   h+='<div class="sect">按题号分组</div><div class="grid">';
   groups.forEach((g,i)=>{
     const d=g.filter(q=>P.done[q.n]).length,s=g.filter(q=>q.t==='s').length,c=g.length-s;
-    h+=`<div class="gcard" onclick="openGroup(${i},'practice')"><div class="t">第 ${g[0].n}–${g[g.length-1].n} 题</div><div class="s">单选 ${s}${c?' · 案例 '+c:''}</div><div class="p">${d?('已刷 '+d+' / '+g.length):'未开始'}</div></div>`;
+    const pct=g.length?Math.round(d/g.length*100):0;
+    h+=`<div class="gcard" onclick="openGroup(${i},'practice')"><div class="t">第 ${g[0].n}–${g[g.length-1].n} 题</div><div class="s">单选 ${s}${c?' · 案例 '+c:''}</div><div class="bar" style="margin:12px 0 8px"><i style="width:${pct}%"></i></div><div class="p">${d?('已刷 '+d+' / '+g.length+' · '+pct+'%'):'未开始 · 0%'}</div></div>`;
   });
   h+='</div><div class="sect">说明</div><div class="card" style="font-size:14px;line-height:1.8;color:var(--sub)">题库共 1431 题（原书题号 1–1433，其中 246、481 两号原书缺号）。单选 1381 道答案齐全；案例/简答 50 道，47 道带参考答案，146、151、241 三道原书未给答案。进度保存在本机浏览器。</div>';
   return h;
