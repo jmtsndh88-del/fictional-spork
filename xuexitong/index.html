@@ -411,5 +411,14 @@ render();
  header,nav{transition:transform .18s ease,opacity .18s ease}
 }
 </style>
+<style>body.not-home header{display:none}</style>
+<script>
+(function(){
+ var orig=window.go;
+ if(typeof orig==='function'){
+  window.go=function(v){document.body.classList.toggle('not-home',v!=='home');return orig.apply(this,arguments)};
+ }
+})();
+</script>
 </body>
 </html>
