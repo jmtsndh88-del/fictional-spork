@@ -388,8 +388,8 @@ render();
  function onScroll(){
    var y=window.scrollY||0;
    if(window.innerWidth<=640){
-     if(y>140&&y>lastY+6)document.body.classList.add('chrome-hidden');
-     else if(y<lastY-6||y<60)document.body.classList.remove('chrome-hidden');
+     if(y>70&&y>lastY+2)document.body.classList.add('chrome-hidden');
+     else if(y<lastY-2||y<40)document.body.classList.remove('chrome-hidden');
    } else document.body.classList.remove('chrome-hidden');
    lastY=y;ticking=false;
  }
@@ -402,5 +402,14 @@ render();
  });
 })();
 </script>
+<style>
+@media(max-width:640px){
+ main{padding:12px 8px 110px}
+ .card{padding:22px 14px;border-radius:22px}
+ .stem{font-size:20px;line-height:1.6}
+ .opt{font-size:17.5px;line-height:1.55;padding:17px 14px;border-radius:18px}
+ header,nav{transition:transform .18s ease,opacity .18s ease}
+}
+</style>
 </body>
 </html>
