@@ -2360,5 +2360,86 @@ render();
 @keyframes barFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 @keyframes barShine{0%{background-position:180% 0}100%{background-position:-80% 0}}
 </style>
+<style>
+body.not-home .topbar{display:none}
+@media(max-width:640px){
+ .topbar,.bottom-nav{transition:transform .18s ease,opacity .18s ease!important}
+ .q-stem{font-size:20px!important;line-height:1.6!important}
+ .option-item{font-size:17.5px!important;padding:17px 14px!important}
+ .option-text{font-size:17.5px!important;line-height:1.55!important}
+}
+</style>
+<script>
+(function(){
+ // 收栏更灵敏（覆盖旧阈值效果：补充快速触发）
+ var lastY=window.scrollY||0;
+ window.addEventListener('scroll',function(){
+   var y=window.scrollY||0;
+   if(window.innerWidth<=640&&Date.now()>(window.__chromeLock||0)){
+     if(y>70&&y>lastY+2)document.body.classList.add('chrome-hidden');
+     else if(y<lastY-2||y<40)document.body.classList.remove('chrome-hidden');
+   }
+   lastY=y;
+ },{passive:true});
+ function lockChrome(){
+   if(document.body.classList.contains('chrome-hidden')&&window.innerWidth<=640){
+     window.__chromeLock=Date.now()+700;
+     setTimeout(function(){document.body.classList.add('chrome-hidden')},30);
+   }
+ }
+ ['nextPractice','prevPractice'].forEach(function(n){
+   var o=window[n]; if(typeof o==='function')window[n]=function(){var r=o.apply(this,arguments);lockChrome();return r};
+ });
+ // 续刷定位：最后已刷题的下一题
+ function resumeIdx(list){
+   var last=-1; list.forEach(function(q,i){if(progress.answered[q.id])last=i});
+   return last+1<list.length?last+1:0;
+ }
+ var oBuild=window.buildPracticeList;
+ if(typeof oBuild==='function')window.buildPracticeList=function(){
+   var r=oBuild.apply(this,arguments);
+   if(state.pOrder==='seq'&&state.pChapter!=='wrong'&&state.pChapter!=='fav')state.pIndex=resumeIdx(state.pList);
+   return r;
+ };
+ var oRecite=window.buildReciteList;
+ if(typeof oRecite==='function')window.buildReciteList=function(){
+   var r=oRecite.apply(this,arguments);
+   var last=-1; state.rList.forEach(function(q,i){if(progress.recited[q.id]||progress.answered[q.id])last=i});
+   state.rIndex=last+1<state.rList.length?last+1:0;
+   return r;
+ };
+ // 做题界面无顶部标题 + 进刷题/背题续刷
+ var oSwitch=window.switchTab;
+ if(typeof oSwitch==='function')window.switchTab=function(tab){
+   document.body.classList.toggle('not-home',tab!=='home');
+   if(tab==='practice'&&state.pList.length&&state.pOrder==='seq')state.pIndex=resumeIdx(state.pList);
+   return oSwitch.apply(this,arguments);
+ };
+ // 重置本章按钮
+ window.resetChapter=function(){
+   if(state.pChapter==='all'||state.pChapter==='wrong'||state.pChapter==='fav'){alert('请先选择具体章节再重置本章');return}
+   var ch=CHAPTERS_DATA.chapters.find(function(c){return c.id===state.pChapter});
+   if(!confirm('重置本章进度？「'+(ch?ch.title:'')+'」已刷记录和错题都会清空，收藏保留。'))return;
+   getAllQuestions().filter(function(q){return q.chapterId===state.pChapter}).forEach(function(q){
+     delete progress.answered[q.id]; delete progress.wrongBook[q.id];
+   });
+   saveProgress(); buildPracticeList(); render(); showToast('本章进度已重置');
+ };
+ var oRender=window.render;
+ if(typeof oRender==='function')window.render=function(){
+   var r=oRender.apply(this,arguments);
+   if(state.tab==='practice'){
+     var tb=document.querySelector('.quiz-toolbar');
+     if(tb&&!document.getElementById('resetChapterBtn')){
+       var b=document.createElement('button');
+       b.id='resetChapterBtn'; b.className='btn btn-sm'; b.textContent='重置本章';
+       b.onclick=function(){window.resetChapter()};
+       tb.appendChild(b);
+     }
+   }
+   return r;
+ };
+})();
+</script>
 </body>
 </html>
