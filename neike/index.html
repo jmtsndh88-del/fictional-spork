@@ -2526,5 +2526,21 @@ body::after{z-index:-1;background:var(--bg);opacity:.55;filter:none;animation:no
 }
 @media (prefers-reduced-motion:reduce){body::before{animation:none}}
 </style>
+<style>
+/* 导航改到底部悬浮胶囊（与学习通一致，桌面+手机） */
+body{padding-left:0!important;padding-bottom:110px!important}
+.bottom-nav{left:14px!important;right:14px!important;top:auto!important;
+ bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:760px;margin:0 auto;height:auto!important;
+ display:flex!important;flex-direction:row!important;justify-content:space-around;gap:2px;padding:8px 6px!important;border-radius:30px!important;
+ transition:transform .18s ease,opacity .18s ease!important}
+.nav-item{flex:1;padding:8px 2px!important;border-radius:22px;font-size:10.5px;gap:0}
+.nav-item .nav-icon{font-size:20px}
+.nav-item.active::before{display:none!important}
+body.chrome-hidden .bottom-nav{transform:translateY(calc(100% + 28px));opacity:0;pointer-events:none}
+@media(max-width:640px){
+ body{padding-left:0!important}
+ .bottom-nav{left:14px!important;right:14px!important;top:auto!important;width:auto!important}
+}
+</style>
 </body>
 </html>
