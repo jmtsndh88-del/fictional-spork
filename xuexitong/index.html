@@ -790,5 +790,27 @@ render();
 @keyframes barFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 @keyframes barShine{0%{background-position:180% 0}100%{background-position:-80% 0}}
 </style>
+<script>
+/* 答对自动跳下一题（刷题模式），答错停留 */
+(function(){
+ var orig=window.pick;
+ if(typeof orig!=='function')return;
+ window.pick=function(k){
+   var arr=(typeof list==='function')?list():[];
+   var q=arr[S.idx]; var idx=S.idx;
+   var r=orig.apply(this,arguments);
+   try{
+     if(q&&q.t==='s'&&k===q.a&&S.tab==='practice'){
+       if(S.idx<arr.length-1){
+         setTimeout(function(){
+           if(S.tab==='practice'&&S.idx===idx&&S.picked)move(1);
+         },450);
+       }else if(typeof toast==='function'){toast('已到最后一题 ✓')}
+     }
+   }catch(e){}
+   return r;
+ };
+})();
+</script>
 </body>
 </html>

@@ -2441,5 +2441,28 @@ body.not-home .topbar{display:none}
  };
 })();
 </script>
+<script>
+/* 答对自动跳下一题（刷题模式），答错停留 */
+(function(){
+ var orig=window.handleSingleChoice;
+ if(typeof orig!=='function')return;
+ window.handleSingleChoice=function(key){
+   var q=(window.state&&state.pList)?state.pList[state.pIndex]:null;
+   var idx=window.state?state.pIndex:-1;
+   var r=orig.apply(this,arguments);
+   try{
+     var correct=q&&(q.answer?key===q.answer:false);
+     if(correct&&state.tab==='practice'){
+       if(state.pIndex<state.pList.length-1){
+         setTimeout(function(){
+           if(state.tab==='practice'&&state.pIndex===idx&&state.tempSubmitted)nextPractice();
+         },450);
+       }else if(typeof showToast==='function'){showToast('已到最后一题 ✓')}
+     }
+   }catch(e){}
+   return r;
+ };
+})();
+</script>
 </body>
 </html>
