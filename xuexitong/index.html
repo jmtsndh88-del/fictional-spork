@@ -240,7 +240,7 @@ function setFilter(f){S.filter=f;S.idx=0;S.picked='';S.show=false;render()}
 function pick(k){
   if(S.picked)return;
   const q=list()[S.idx];S.picked=k;P.done[q.n]=1;
-  if(k!==q.a){P.wrong[q.n]=1;toast('答错了，已加入错题')}else{delete P.wrong[q.n];toast('答对了 ✓')}
+  if(k!==q.a){P.wrong[q.n]=1;toast('答错了，已加入错题')}else{toast('答对了 ✓')}
   save();render();
 }
 function toggleFav(n){if(P.fav[n])delete P.fav[n];else P.fav[n]=1;save();render()}

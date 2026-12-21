@@ -1412,13 +1412,7 @@ function renderPractice() {
 function recordAnswerResult(qId, isCorrect, userAnswer) {
   progress.answered[qId] = { correct: isCorrect, userAnswer };
   if (!isCorrect) {
-    progress.wrongBook[qId] = 2; // 错题本里答对2次移出
-  } else if (progress.wrongBook[qId]) {
-    progress.wrongBook[qId] -= 1;
-    if (progress.wrongBook[qId] <= 0) {
-      delete progress.wrongBook[qId];
-      showToast("🎉 连续答对2次，已自动移出错题本！");
-    }
+    progress.wrongBook[qId] = 2; // 错题保留：做对也不移出错题本
   }
   saveProgress();
 }
