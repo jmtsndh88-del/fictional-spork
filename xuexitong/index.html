@@ -164,6 +164,7 @@ const DATA = [{"n":1,"t":"s","q":"真假骨盆的分界线是（ ）","o":["耻�
 const KEY='xxt-fuchanke-v1';
 let P={done:{},wrong:{},fav:{},theme:''};
 try{const r=localStorage.getItem(KEY);if(r)P=Object.assign(P,JSON.parse(r))}catch(e){}
+if(!P.wrongFavV1){Object.keys(P.wrong||{}).forEach(n=>{P.fav[n]=1});P.wrongFavV1=1;try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
 if(P.theme)document.documentElement.dataset.theme=P.theme;
 function toggleTheme(){const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');P.theme=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=P.theme;save()}
@@ -232,7 +233,7 @@ function quiz(){
   }
   h+=`<div class="row">
     <button class="btn ghost" onclick="move(-1)">上一题</button>
-    <button class="btn ghost" onclick="toggleFav(${q.n})">${P.fav[q.n]?'★ 已收藏':'☆ 收藏'}</button>
+    <button class="btn ghost" onclick="toggleFav(${q.n})">${P.fav[q.n]?'★ 已收藏':'☆ 收藏'}</button>${P.wrong[q.n]?`<button class="btn ghost" onclick="removeWrong(${q.n})">移出错题本</button>`:''}
     <button class="btn" onclick="move(1)">下一题</button></div></div>`;
   return h;
 }
@@ -240,10 +241,11 @@ function setFilter(f){S.filter=f;S.idx=0;S.picked='';S.show=false;render()}
 function pick(k){
   if(S.picked)return;
   const q=list()[S.idx];S.picked=k;P.done[q.n]=1;
-  if(k!==q.a){P.wrong[q.n]=1;toast('答错了，已加入错题')}else{toast('答对了 ✓')}
+  if(k!==q.a){P.wrong[q.n]=1;P.fav[q.n]=1;toast('答错了，已加入错题并收藏')}else{toast('答对了 ✓')}
   save();render();
 }
 function toggleFav(n){if(P.fav[n])delete P.fav[n];else P.fav[n]=1;save();render()}
+function removeWrong(n){delete P.wrong[n];save();toast('已移出错题本，收藏保留');render()}
 function move(d){const arr=list();S.idx=Math.min(arr.length-1,Math.max(0,S.idx+d));S.picked='';S.show=false;render();scrollTo(0,0)}
 function search(){
   let h=`<input type="search" placeholder="搜索题干关键词，如：硫酸镁" value="${esc(S.q)}" oninput="S.q=this.value;renderResults()"> <div id="results"></div>`;

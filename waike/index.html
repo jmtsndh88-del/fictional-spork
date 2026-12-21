@@ -942,7 +942,8 @@ function getDefaultProgress() {
     favorites: {},  // { [qId]: true }
     recited: {},    // { [qId]: true }
     selfEval: {},   // { [qId]: 'mastered' | 'vague' | 'unknown' }
-    theme: "light"
+    theme: "light",
+    wrongFavV1: 0   // 一次性标记：已有错题补收藏
   };
 }
 
@@ -954,6 +955,11 @@ function loadProgress() {
     if (raw) {
       const parsed = JSON.parse(raw);
       progress = Object.assign(getDefaultProgress(), parsed);
+      if (!progress.wrongFavV1) {
+        Object.keys(progress.wrongBook || {}).forEach(id => { progress.favorites[id] = true; });
+        progress.wrongFavV1 = 1;
+        saveProgress();
+      }
     }
   } catch (e) {
     console.warn("读取本地学习进度失败，已使用内存状态：", e);
@@ -1390,12 +1396,12 @@ function renderPractice() {
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span class="badge">${q.chapterTitle}</span>
           <span class="badge badge-success">${q.typeName}</span>
-          ${wrongStreak ? `<span class="badge badge-danger">错题本（需再对${wrongStreak}次移出）</span>` : ""}
+          ${wrongStreak ? `<span class="badge badge-danger">📕 错题本</span>` : ""}
           ${prevRecord && !state.tempSubmitted ? `<span class="badge">${prevRecord.viewed ? '上次已看' : (prevRecord.correct ? '上次已对' : '上次做错')}</span>` : ""}
         </div>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-sm" onclick="openKpModal('${q.id}')">🧠 相关知识点</button>
-          <button class="btn btn-sm" onclick="toggleFavorite('${q.id}')">${isFav ? '⭐ 已收藏' : '☆ 收藏'}</button>
+          ${progress.wrongBook[q.id] ? `<button class="btn btn-sm" onclick="removeFromWrongBook('${q.id}')">移出错题本</button>` : ""}<button class="btn btn-sm" onclick="toggleFavorite('${q.id}')">${isFav ? '⭐ 已收藏' : '☆ 收藏'}</button>
         </div>
       </div>
 
@@ -1412,7 +1418,8 @@ function renderPractice() {
 function recordAnswerResult(qId, isCorrect, userAnswer) {
   progress.answered[qId] = { correct: isCorrect, userAnswer };
   if (!isCorrect) {
-    progress.wrongBook[qId] = 2; // 错题保留：做对也不移出错题本
+    progress.wrongBook[qId] = 2; // 错题保留：做对不自动移出，可手动移出
+    progress.favorites[qId] = true; // 做错默认自动收藏
   }
   saveProgress();
 }
@@ -1453,7 +1460,7 @@ function rateSubjective(level) {
   progress.selfEval[q.id] = level;
   const isCorrect = level === "mastered";
   recordAnswerResult(q.id, isCorrect, level);
-  showToast(level === "mastered" ? "已标记为「掌握」" : level === "vague" ? "已标记为「模糊」，已加入错题本" : "已标记为「不会」，已加入错题本");
+  showToast(level === "mastered" ? "已标记为「掌握」" : level === "vague" ? "已标记为「模糊」，已加入错题本并收藏" : "已标记为「不会」，已加入错题本并收藏");
   render();
 }
 
@@ -1466,6 +1473,18 @@ function toggleFavorite(qId) {
     showToast("⭐ 已加入收藏夹");
   }
   saveProgress();
+  render();
+}
+
+function removeFromWrongBook(qId) {
+  delete progress.wrongBook[qId];
+  saveProgress();
+  showToast("已移出错题本，收藏保留");
+  if (state.pChapter === "wrong" || state.pOrder === "wrongOnly") {
+    state.pList = state.pList.filter(q => q.id !== qId);
+    if (state.pIndex >= state.pList.length) state.pIndex = Math.max(0, state.pList.length - 1);
+    resetTempQuestionState();
+  }
   render();
 }
 
@@ -1612,7 +1631,7 @@ function renderRecite() {
         </div>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-sm" onclick="openKpModal('${q.id}')">🧠 相关知识点</button>
-          <button class="btn btn-sm" onclick="toggleFavorite('${q.id}')">${isFav ? '⭐ 已收藏' : '☆ 收藏'}</button>
+          ${progress.wrongBook[q.id] ? `<button class="btn btn-sm" onclick="removeFromWrongBook('${q.id}')">移出错题本</button>` : ""}<button class="btn btn-sm" onclick="toggleFavorite('${q.id}')">${isFav ? '⭐ 已收藏' : '☆ 收藏'}</button>
         </div>
       </div>
 
