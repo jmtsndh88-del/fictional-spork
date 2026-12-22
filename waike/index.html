@@ -2413,5 +2413,54 @@ render();
  };
 })();
 </script>
+<script>
+/* ===== 随机打乱模式：题目打乱 + 选项打乱（只改显示顺序，不改题库/进度） ===== */
+(function(){
+  if(window.__shuffleModeNW) return; window.__shuffleModeNW = true;
+  var on = false;
+  function shuffleArr(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+  function transform(q){
+    if(!q || !q.options || typeof q.options!=='object') return q;
+    var entries = Object.entries(q.options).filter(function(e){ return e[1]!=='' && e[1]!=null; });
+    if(entries.length<2) return q;
+    var keys = entries.map(function(e){return e[0];});
+    var shuffled = shuffleArr(entries);
+    var newOpts = {}, remap = {};
+    shuffled.forEach(function(e,i){ var nk = keys[i]; newOpts[nk]=e[1]; remap[e[0]]=nk; });
+    var copy = Object.assign({}, q, {options:newOpts});
+    if(typeof q.answer==='string' && remap[q.answer]) copy.answer = remap[q.answer];
+    else if(Array.isArray(q.answer)) copy.answer = q.answer.map(function(a){ return remap[a]||a; });
+    return copy;
+  }
+  var origBuild = window.buildPracticeList;
+  if(typeof origBuild==='function'){
+    window.buildPracticeList = function(){
+      var r = origBuild.apply(this, arguments);
+      if(on && typeof state!=='undefined' && Array.isArray(state.pList)){
+        state.pList = shuffleArr(state.pList).map(transform);
+        state.pIndex = 0;
+        if(typeof resetTempQuestionState==='function') resetTempQuestionState();
+      }
+      return r;
+    };
+  }
+  window.toggleShuffleMode = function(){
+    on = !on;
+    if(typeof buildPracticeList==='function') buildPracticeList();
+    if(typeof render==='function') render();
+    if(typeof showToast==='function') showToast(on ? '🔀 随机打乱已开启：题目和选项都打乱' : '随机打乱已关闭，恢复原顺序');
+  };
+  var origRenderPractice = window.renderPractice;
+  if(typeof origRenderPractice==='function'){
+    window.renderPractice = function(){
+      var html = origRenderPractice.apply(this, arguments);
+      var btn = '<button class="btn btn-sm" onclick="toggleShuffleMode()" style="border-radius:999px;'+(on?'background:#0071e3;color:#fff;border-color:#0071e3;':'')+'">🔀 随机打乱：'+(on?'开':'关')+'</button>';
+      if(html.indexOf('<span class="badge">')>=0) html = html.replace('<span class="badge">', btn+'<span class="badge">');
+      else if(html.indexOf('quiz-toolbar')>=0) html = html.replace(/(<div class="quiz-toolbar">)/, '$1'+btn);
+      return html;
+    };
+  }
+})();
+</script>
 </body>
 </html>

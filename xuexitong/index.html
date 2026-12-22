@@ -814,5 +814,68 @@ render();
  };
 })();
 </script>
+<script>
+/* ===== 随机打乱模式：题目打乱 + 选项打乱（只改显示顺序，不改题库/进度） ===== */
+(function(){
+  if(window.__shuffleModeXXT) return; window.__shuffleModeXXT = true;
+  var on = false, seed = 0, cache = {};
+  function shuffleArr(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+  function transform(q){
+    if(!q || q.t!=='s' || !Array.isArray(q.o)) return q;
+    var entries = q.o.map(function(v,i){ return {v:v, letter:'ABCDE'[i]}; }).filter(function(e){ return e.v!=='' && e.v!=null; });
+    if(entries.length<2) return q;
+    var shuffled = shuffleArr(entries);
+    var newOpts = [], newAnswer = q.a;
+    shuffled.forEach(function(e,i){ var nk='ABCDE'[i]; newOpts.push(e.v); if(e.letter===q.a) newAnswer=nk; });
+    return Object.assign({}, q, {o:newOpts, a:newAnswer});
+  }
+  var origList = window.list;
+  if(typeof origList==='function'){
+    window.list = function(){
+      var arr = origList.apply(this, arguments);
+      if(!on || (S.tab!=='practice' && S.tab!=='wrong')) return arr;
+      var key = seed+'|'+S.tab+'|'+S.g+'|'+S.filter+'|'+arr.length+'|'+(arr[0]?arr[0].n:'')+'|'+(arr[arr.length-1]?arr[arr.length-1].n:'');
+      if(!cache[key]) cache[key] = shuffleArr(arr).map(transform);
+      return cache[key];
+    };
+  }
+  window.toggleShuffleMode = function(){
+    on = !on; seed++; cache = {};
+    S.idx = 0; S.picked = ''; S.show = false;
+    render();
+    if(typeof toast==='function') toast(on ? '🔀 随机打乱已开启：题目和选项都打乱' : '随机打乱已关闭，恢复原顺序');
+  };
+  var origQuiz = window.quiz;
+  if(typeof origQuiz==='function'){
+    window.quiz = function(){
+      var html = origQuiz.apply(this, arguments);
+      if(S.tab==='recite') return html;
+      var btn = '<button class="segbtn" onclick="toggleShuffleMode()" style="padding:10px 14px;border-radius:999px;border:1px solid var(--line);cursor:pointer;font-size:14px;'+(on?'background:#0071e3;color:#fff;':'background:var(--card-solid);color:var(--sub);')+'">🔀 随机打乱：'+(on?'开':'关')+'</button>';
+      if(html.indexOf('<div class="tools">')>=0) html = html.replace('<div class="tools">', '<div class="tools">'+btn);
+      return html;
+    };
+  }
+  ['go','openGroup'].forEach(function(fn){
+    var orig = window[fn];
+    if(typeof orig!=='function') return;
+    window[fn] = function(){
+      var r = orig.apply(this, arguments);
+      if(on && S.tab==='practice'){ S.idx=0; S.picked=''; S.show=false; render(); }
+      return r;
+    };
+  });
+  var origJump = window.jump;
+  if(typeof origJump==='function'){
+    window.jump = function(n){
+      var r = origJump.apply(this, arguments);
+      if(on){
+        var arr = list(), idx = arr.findIndex(function(q){ return q.n===n; });
+        if(idx>=0){ S.idx=idx; S.picked=''; S.show=false; render(); }
+      }
+      return r;
+    };
+  }
+})();
+</script>
 </body>
 </html>
