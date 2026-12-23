@@ -95,25 +95,24 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
 @keyframes syncSheen{0%,60%{left:-60%}100%{left:130%}}
 @media(prefers-reduced-motion:reduce){.hero::after,.sync-btn::after{animation:none;opacity:0}}
 
-/* 立体书架选书模块：1:1 还原参考视频（深色展柜嵌在原页面里，整体背景/hero/同步不变） */
-.shelf-wrap{border-radius:28px;padding:22px 18px 16px;overflow:hidden;color:#f2f2f4;
- background:
-  linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
-  linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px),
-  radial-gradient(120% 90% at 50% 0%,#232326 0%,#141416 55%,#0c0c0e 100%);
- background-size:56px 56px,56px 56px,100% 100%;
- border:1px solid rgba(255,255,255,.14);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -30px 60px rgba(0,0,0,.55),0 18px 44px rgba(0,0,0,.35)}
-.shelf-top .micro{font-size:10px;letter-spacing:.34em;color:#8e8e96;font-weight:600}
+/* 立体书架选书模块：书立在原页面背景/原玻璃面板上，背景不换（用户强调） */
+.shelf-wrap{border-radius:28px;padding:22px 18px 16px;overflow:hidden;color:var(--text);
+ background:linear-gradient(to bottom,rgba(255,255,255,.16),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 46%,rgba(255,255,255,.02));
+ backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
+ border:1px solid rgba(255,255,255,.22);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.07),0 18px 40px rgba(20,50,110,.16)}
+.shelf-top .micro{font-size:10px;letter-spacing:.34em;color:var(--sub);font-weight:600}
 .shelf-top .row{display:flex;align-items:center;gap:12px;margin-top:6px}
 .shelf-top h2{font-size:27px;margin:0;font-weight:800;letter-spacing:.02em}
-.shelf-pill{display:flex;align-items:center;gap:8px;background:#2b2b2f;border:1px solid rgba(255,255,255,.08);
- border-radius:99px;padding:9px 16px;font-size:14.5px;font-weight:600;color:#ececf0}
-.shelf-count{color:#9a9aa2;font-size:14px}
+.shelf-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.55);
+ backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.85);
+ border-radius:99px;padding:9px 16px;font-size:14.5px;font-weight:600;color:var(--text)}
+.shelf-count{color:var(--sub);font-size:14px}
 .shelf{position:relative;display:flex;align-items:flex-end;justify-content:center;height:360px;margin-top:8px;
  perspective:1000px;perspective-origin:50% 30%;touch-action:pan-y;cursor:pointer}
 .shelf::after{content:"";position:absolute;left:2%;right:2%;bottom:26px;height:1px;
- background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+ background:linear-gradient(90deg,transparent,rgba(60,60,67,.28),transparent)}
 .book{position:relative;display:block;text-decoration:none;color:#fff;flex:0 0 46px;height:308px;
  transition:flex-basis .5s cubic-bezier(.22,.9,.26,1);-webkit-tap-highlight-color:transparent}
 .book .box{position:absolute;left:50%;bottom:0;width:196px;height:308px;margin-left:-98px;
@@ -145,15 +144,20 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
 .book .code{position:absolute;left:36px;bottom:18px;font-size:11px;letter-spacing:.14em;color:#a9a9b3}
 .book .cdot{position:absolute;right:18px;bottom:18px;width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7)}
 .book .shadow{position:absolute;left:50%;bottom:-14px;width:150px;height:22px;margin-left:-75px;border-radius:50%;
- background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.65),transparent 70%);transition:all .5s}
+ background:radial-gradient(50% 50% at 50% 50%,rgba(20,40,90,.35),transparent 70%);transition:all .5s}
 .book.sel{flex-basis:min(232px,56vw);z-index:3}
 .book.sel .box{transform:rotateY(17deg) translateY(-16px) scale(1.05)}
 .book.sel .shadow{width:210px;margin-left:-105px;opacity:.9}
 .shelf-info{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:20px;padding:0 2px}
 .shelf-info .t{font-size:24px;font-weight:800}
-.shelf-info .s{color:#9a9aa2;font-size:13px;margin-top:5px;line-height:1.55}
-.shelf-nav{color:#c9c9d1;font-size:14px;letter-spacing:.18em;white-space:nowrap;padding-bottom:4px}
-.shelf-hint{text-align:center;color:#7c7c85;font-size:12.5px;margin-top:12px}
+.shelf-info .s{color:var(--sub);font-size:13px;margin-top:5px;line-height:1.55}
+.shelf-nav{color:var(--sub);font-size:14px;letter-spacing:.18em;white-space:nowrap;padding-bottom:4px}
+.shelf-hint{text-align:center;color:var(--sub);font-size:12.5px;margin-top:12px}
+@media(prefers-color-scheme:dark){
+ .shelf-wrap{background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 46%,transparent);
+  border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px rgba(0,0,0,.45)}
+ .shelf-pill{background:rgba(28,28,30,.45);border-color:rgba(255,255,255,.18)}
+ .shelf::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}}
 @media(max-width:640px){
  .shelf{height:332px}.book{flex-basis:40px;height:282px}
  .book .box{width:178px;height:282px;margin-left:-89px}
