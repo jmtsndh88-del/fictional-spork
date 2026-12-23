@@ -3,142 +3,170 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>护理刷题 · 选科目</title>
+<title>护理刷题 · 立体书架</title>
 <style>
-:root{--text:#1d1d1f;--sub:#6e6e73;--bg:#f5f5f7}
-@media(prefers-color-scheme:dark){:root{--text:#f5f5f7;--sub:#98989d;--bg:#000}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;color:var(--text);min-height:100vh;
+html,body{margin:0;padding:0}
+body{background:#0b0b0d;color:#f5f5f7;min-height:100vh;overflow-x:hidden;
  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue",Arial,sans-serif;
- -webkit-font-smoothing:antialiased;padding:28px 18px 48px}
-body::before,body::after{content:"";position:fixed;pointer-events:none}
-body::before{inset:-20%;z-index:-2;
- background:
-  radial-gradient(38% 30% at 18% 22%,rgba(0,122,255,.50),transparent 70%),
-  radial-gradient(34% 28% at 82% 16%,rgba(175,82,222,.45),transparent 70%),
-  radial-gradient(40% 32% at 78% 82%,rgba(52,199,89,.38),transparent 70%),
-  radial-gradient(36% 30% at 14% 86%,rgba(255,149,0,.40),transparent 70%),
-  radial-gradient(30% 26% at 52% 52%,rgba(90,200,250,.35),transparent 70%);
- filter:blur(50px) saturate(160%);animation:aurora 22s ease-in-out infinite alternate}
-body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
-@keyframes aurora{0%{transform:translate(0,0) scale(1)}33%{transform:translate(4%,-3%) scale(1.08) rotate(4deg)}66%{transform:translate(-4%,3%) scale(1.05) rotate(-4deg)}100%{transform:translate(2%,4%) scale(1.12) rotate(2deg)}}
+ -webkit-font-smoothing:antialiased;padding:22px 18px 40px;
+ background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+ background-size:72px 72px}
 .wrap{max-width:880px;margin:0 auto}
-.hero{position:relative;background:linear-gradient(135deg,rgba(0,113,227,.82),rgba(66,165,245,.68) 55%,rgba(125,122,255,.75));
- backdrop-filter:saturate(200%) blur(22px);-webkit-backdrop-filter:saturate(200%) blur(22px);
- border:1px solid rgba(255,255,255,.5);border-radius:28px;color:#fff;padding:30px 28px;
- box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 16px 44px rgba(0,113,227,.32)}
-.hero .label{font-size:14px;font-weight:600;opacity:.9}
-.hero h1{font-size:38px;margin:6px 0 4px;letter-spacing:-.02em}
-.hero .small{opacity:.9;font-size:14.5px}
-.sect{font-size:20px;font-weight:700;margin:30px 4px 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.card{display:block;text-decoration:none;color:var(--text);border-radius:24px;padding:22px;
- background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(22px);-webkit-backdrop-filter:saturate(190%) blur(22px);
- border:1px solid rgba(255,255,255,.55);
- box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 12px 36px rgba(31,38,135,.13);
- transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
-.card:hover{transform:translateY(-3px) scale(1.015)}
-.card:active{transform:scale(.97)}
-.card .ic{font-size:34px}
-.card .t{font-size:19px;font-weight:700;margin-top:10px}
-.card .s{color:var(--sub);font-size:13px;margin-top:5px;line-height:1.6}
-.card .go{color:#0071e3;font-weight:700;font-size:14px;margin-top:14px}
-@media(prefers-color-scheme:dark){
- .card{background:rgba(28,28,30,.45);border-color:rgba(255,255,255,.18);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 12px 36px rgba(0,0,0,.45)}
- .card .go{color:#2997ff} body::after{opacity:.62}}
-@media(max-width:640px){.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:16px}.card .t{font-size:16px}.hero h1{font-size:30px}}
-@media(prefers-reduced-motion:reduce){body::before{animation:none}}
-
-.sync-panel{position:absolute;right:22px;top:50%;transform:translateY(-50%);text-align:center;
- background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.55);border-radius:22px;
- padding:16px 18px;backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);
- box-shadow:inset 0 1px 1px rgba(255,255,255,.8)}
-.sync-title{font-weight:700;font-size:16px}
-.sync-sub{font-size:12px;opacity:.9;margin:4px 0 12px}
-.sync-btn{padding:10px 22px;border-radius:99px;border:none;background:#fff;color:#0071e3;
- font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.15);
- transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.kicker{font-size:12px;letter-spacing:.28em;color:#8e8e93;text-transform:uppercase}
+h1{font-size:34px;margin:6px 0 2px;letter-spacing:.02em}
+.sub{color:#98989d;font-size:13px}
+.sync-panel{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:20px;
+ padding:12px 14px;text-align:center;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);flex:none}
+.sync-title{font-weight:700;font-size:14px}
+.sync-sub{font-size:11px;color:#aeaeb2;margin:3px 0 9px;max-width:150px}
+.sync-btn{padding:8px 18px;border-radius:99px;border:none;background:#f5f5f7;color:#0b0b0d;
+ font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
 .sync-btn:active{transform:scale(.94)}
-@media(max-width:640px){.sync-panel{right:14px;padding:12px 13px}.sync-title{font-size:14px}.sync-btn{padding:8px 15px;font-size:13px}.hero{padding-right:150px}}
-/* 美化覆盖层（肥鱼方案，Zero Two 验收修正后采纳） */
-.card{background:linear-gradient(to bottom,rgba(255,255,255,.16),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 46%,rgba(255,255,255,.02));
- border:1px solid rgba(255,255,255,.22);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.07),0 18px 40px rgba(20,50,110,.16);
- backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);min-width:0}
-.card .ic{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;font-size:23px;
- background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.12));
- box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 10px 22px rgba(20,60,120,.20)}
-.card .go{transition:transform .2s ease}
-.card:hover .go{transform:translateX(3px)}
-.hero{overflow:hidden}
-.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
- background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.35) 45%,rgba(255,255,255,.06) 55%,transparent 75%);
- background-size:250% 100%;mix-blend-mode:screen;opacity:0;animation:heroSheen 7s ease-in-out infinite}
-.hero .label,.hero h1,.hero .small{position:relative;z-index:1}
-.sync-panel{z-index:2}
-.sync-btn{position:relative;overflow:hidden}
-.sync-btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;pointer-events:none;
- background:linear-gradient(90deg,transparent,rgba(0,113,227,.18),transparent);
- transform:skewX(-18deg);animation:syncSheen 5s ease-in-out infinite}
-@media(prefers-color-scheme:dark){
- .card{background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 46%,transparent);
-  border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px rgba(0,0,0,.45)}
- .card .ic{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.05))}}
-@media(prefers-reduced-motion:no-preference){
- .card{animation:cardUp .65s cubic-bezier(.22,.7,.2,1) backwards}
- .card:nth-child(1){animation-delay:.03s}.card:nth-child(2){animation-delay:.07s}
- .card:nth-child(3){animation-delay:.11s}.card:nth-child(4){animation-delay:.15s}
- .card:nth-child(5){animation-delay:.19s}.card:nth-child(6){animation-delay:.23s}}
-@keyframes cardUp{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes heroSheen{0%,20%{opacity:0;background-position:130% 0}35%{opacity:1}70%{opacity:1}85%,100%{opacity:0;background-position:-30% 0}}
-@keyframes syncSheen{0%,60%{left:-60%}100%{left:130%}}
-@media(prefers-reduced-motion:reduce){.hero::after,.sync-btn::after{animation:none;opacity:0}}
+.pill{display:inline-flex;align-items:center;gap:8px;margin:22px 0 4px;padding:10px 18px;border-radius:99px;
+ background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-size:15px;font-weight:600}
+.pill .n{color:#98989d;font-weight:500;font-size:13px}
+.scene{position:relative;height:430px;margin-top:8px;perspective:1200px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.shelf-floor{position:absolute;left:2%;right:2%;bottom:52px;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+.shelf-shadow{position:absolute;left:8%;right:8%;bottom:26px;height:34px;border-radius:50%;
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.75),transparent 70%);filter:blur(6px)}
+.book{position:absolute;left:50%;bottom:54px;width:196px;height:292px;margin-left:-98px;
+ text-decoration:none;color:#f5f5f7;transform-style:preserve-3d;cursor:pointer;
+ transition:transform .55s cubic-bezier(.22,.9,.26,1),opacity .4s ease;will-change:transform}
+.book .cover{position:absolute;inset:0;border-radius:4px 10px 10px 4px;padding:20px 18px;
+ background:linear-gradient(150deg,var(--c1),var(--c2));
+ border:1px solid rgba(255,255,255,.28);
+ box-shadow:inset 4px 0 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35),18px 24px 44px rgba(0,0,0,.6);
+ display:flex;flex-direction:column;overflow:hidden}
+.book .cover::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 48%,transparent 62%)}
+.book .no{font-size:12px;letter-spacing:.22em;color:rgba(255,255,255,.75)}
+.book .ic{font-size:52px;margin:26px 0 14px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.book .ct{font-size:25px;font-weight:800;line-height:1.25}
+.book .cs{font-size:12.5px;color:rgba(255,255,255,.82);line-height:1.65;margin-top:10px}
+.book .enter{margin-top:auto;font-size:13px;font-weight:700;color:#fff;
+ background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+ padding:8px 14px;border-radius:99px;align-self:flex-start;position:relative;z-index:1}
+.book .spine{position:absolute;top:0;bottom:0;left:0;width:46px;border-radius:4px 0 0 4px;
+ background:linear-gradient(90deg,#17171a,var(--c2) 130%);
+ border:1px solid rgba(255,255,255,.22);border-right:none;
+ box-shadow:inset -6px 0 12px rgba(0,0,0,.55);
+ display:flex;flex-direction:column;align-items:center;padding:14px 0;
+ opacity:0;transition:opacity .35s ease}
+.book .spine .sno{font-size:11px;letter-spacing:.14em;color:#c7c7cc}
+.book .spine .st{writing-mode:vertical-rl;font-size:16px;font-weight:700;letter-spacing:.3em;margin-top:16px;color:#f5f5f7}
+.book .spine .dot{margin-top:auto;width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55)}
+.book:not(.sel) .spine{opacity:1}
+.book:not(.sel) .cover{opacity:0}
+.book .cover{transition:opacity .35s ease}
+.info{text-align:center;margin-top:2px;min-height:74px}
+.info .it{font-size:26px;font-weight:800}
+.info .is{color:#98989d;font-size:13.5px;margin-top:5px;line-height:1.6}
+.nav{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:12px}
+.nav button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+ background:rgba(255,255,255,.08);color:#f5f5f7;font-size:20px;cursor:pointer;font-family:inherit}
+.nav button:active{transform:scale(.92)}
+.counter{font-size:14px;letter-spacing:.2em;color:#c7c7cc;min-width:76px;text-align:center}
+.hint{text-align:center;color:#636366;font-size:12px;margin-top:14px}
+@media(max-width:640px){.scene{height:400px}.book{width:178px;height:268px;margin-left:-89px}
+ h1{font-size:29px}.sync-sub{display:none}.book .ct{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.book{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="hero">
-  <div class="label">护理刷题</div>
-  <h1>选科目</h1>
-  <div class="small">内科 · 外科 · 妇产科，点进去直接刷</div>
+ <div class="top">
+  <div>
+   <div class="kicker">03 / Local Archive</div>
+   <h1>立体书架</h1>
+   <div class="sub">护理刷题 · 选一本书，抽出来开刷</div>
+  </div>
   <div class="sync-panel">
    <div class="sync-title">☁️ 云同步</div>
    <div class="sync-sub" id="syncState">所有科目一键同步</div>
    <button class="sync-btn" id="syncBtn">一键同步</button>
   </div>
  </div>
- <div class="sect">全部科目</div>
- <div class="grid">
-  <a class="card" href="../neike/">
-   <div class="ic">🩺</div><div class="t">内科护理学</div>
-   <div class="s">单选 1068 道 · 案例 13 道<br>9 个系统章节</div>
-   <div class="go">开始刷题 ›</div>
-  </a>
-  <a class="card" href="../neike-lvpishu/">
-   <div class="ic">📗</div><div class="t">内科绿皮书</div>
-   <div class="s">实践与学习指导+传染病 · 9 章<br>单选 1234 道 · 案例 75 道</div>
-   <div class="go">开始刷题 ›</div>
-  </a>
-  <a class="card" href="../xuexitong/">
-   <div class="ic">📚</div><div class="t">妇产科学习通题库</div>
-   <div class="s">单选 1378 道 · 案例 13 道<br>按题号分组</div>
-   <div class="go">开始刷题 ›</div>
-  </a>
-  <a class="card" href="../waike/">
-   <div class="ic">🩹</div><div class="t">外科护理学</div>
-   <div class="s">实践与学习指导 · 44 章<br>单选 1527 道 · 案例 72 道</div>
-   <div class="go">开始刷题 ›</div>
-  </a>
-  <a class="card" href="../jingshenke/">
-   <div class="ic">🧠</div><div class="t">精神科绿皮书</div>
-   <div class="s">绿皮书大纲题 · 按 18 章分 · 章内分题型<br>共 306 题：选择 182 · 填空 28 · 名解 29 · 问答 51 · 案例 16</div>
-   <div class="go">开始刷题 ›</div>
-  </a>
+ <div class="pill">📚 全部书籍 <span class="n">5 本</span></div>
 
+ <div class="scene" id="scene">
+  <div class="shelf-shadow"></div><div class="shelf-floor"></div>
+  <a class="book" href="../neike/" style="--c1:#0a4d8c;--c2:#062a4d" data-t="内科护理学" data-s="单选 1068 道 · 案例 13 道 · 9 个系统章节">
+   <div class="cover"><div class="no">NO.001</div><div class="ic">🩺</div><div class="ct">内科<br>护理学</div><div class="cs">单选 1068 道 · 案例 13 道<br>9 个系统章节</div><div class="enter">开始刷题 ›</div></div>
+   <div class="spine"><div class="sno">01</div><div class="st">内科护理学</div><div class="dot"></div></div>
+  </a>
+  <a class="book" href="../neike-lvpishu/" style="--c1:#14663c;--c2:#08331e" data-t="内科绿皮书" data-s="实践与学习指导+传染病 · 9 章 · 单选 1234 道 · 案例 75 道">
+   <div class="cover"><div class="no">NO.002</div><div class="ic">📗</div><div class="ct">内科<br>绿皮书</div><div class="cs">实践与学习指导+传染病 · 9 章<br>单选 1234 道 · 案例 75 道</div><div class="enter">开始刷题 ›</div></div>
+   <div class="spine"><div class="sno">02</div><div class="st">内科绿皮书</div><div class="dot"></div></div>
+  </a>
+  <a class="book" href="../xuexitong/" style="--c1:#8c1d40;--c2:#4d0f24" data-t="妇产科学习通题库" data-s="单选 1378 道 · 案例 13 道 · 按题号分组">
+   <div class="cover"><div class="no">NO.003</div><div class="ic">📚</div><div class="ct">妇产科<br>学习通题库</div><div class="cs">单选 1378 道 · 案例 13 道<br>按题号分组</div><div class="enter">开始刷题 ›</div></div>
+   <div class="spine"><div class="sno">03</div><div class="st">妇产科学习通</div><div class="dot"></div></div>
+  </a>
+  <a class="book" href="../waike/" style="--c1:#7a3b06;--c2:#3d1e03" data-t="外科护理学" data-s="实践与学习指导 · 44 章 · 单选 1527 道 · 案例 72 道">
+   <div class="cover"><div class="no">NO.004</div><div class="ic">🩹</div><div class="ct">外科<br>护理学</div><div class="cs">实践与学习指导 · 44 章<br>单选 1527 道 · 案例 72 道</div><div class="enter">开始刷题 ›</div></div>
+   <div class="spine"><div class="sno">04</div><div class="st">外科护理学</div><div class="dot"></div></div>
+  </a>
+  <a class="book" href="../jingshenke/" style="--c1:#3d2a8c;--c2:#1e154d" data-t="精神科绿皮书" data-s="绿皮书大纲题 · 按 18 章分 · 共 306 题">
+   <div class="cover"><div class="no">NO.005</div><div class="ic">🧠</div><div class="ct">精神科<br>绿皮书</div><div class="cs">绿皮书大纲题 · 按 18 章分<br>共 306 题：选择 182 · 填空 28 · 名解 29 · 问答 51 · 案例 16</div><div class="enter">开始刷题 ›</div></div>
+   <div class="spine"><div class="sno">05</div><div class="st">精神科绿皮书</div><div class="dot"></div></div>
+  </a>
  </div>
+
+ <div class="info"><div class="it" id="infoT"></div><div class="is" id="infoS"></div></div>
+ <div class="nav">
+  <button id="prevBtn" aria-label="上一本">‹</button>
+  <div class="counter" id="counter"></div>
+  <button id="nextBtn" aria-label="下一本">›</button>
+ </div>
+ <div class="hint">左右滑动或点书脊选书 · 点选中的封面进入刷题</div>
 </div>
 
+<script>
+(function(){
+ var books=[].slice.call(document.querySelectorAll(".book"));
+ var sel=2;
+ try{var saved=+localStorage.getItem("shelf_sel");if(saved>=0&&saved<books.length)sel=saved;}catch(e){}
+ function layout(){
+  books.forEach(function(b,i){
+   var d=i-sel, ad=Math.abs(d);
+   b.classList.toggle("sel",d===0);
+   var x,ry,sc,z;
+   if(d===0){x=0;ry=-14;sc=1.06;z=10;}
+   else{x=d*62+(d>0?86:-86);ry=d>0?-62:62;sc=.92;z=10-ad;}
+   b.style.transform="translateX("+x+"px) rotateY("+ry+"deg) scale("+sc+")";
+   b.style.zIndex=z;
+   b.style.opacity=ad>2?.55:1;
+  });
+  document.getElementById("infoT").textContent=books[sel].dataset.t;
+  document.getElementById("infoS").textContent=books[sel].dataset.s;
+  document.getElementById("counter").textContent="0"+(sel+1)+" / 0"+books.length;
+  try{localStorage.setItem("shelf_sel",sel)}catch(e){}
+ }
+ function go(i){sel=Math.max(0,Math.min(books.length-1,i));layout();}
+ books.forEach(function(b,i){
+  b.addEventListener("click",function(e){
+   if(i!==sel){e.preventDefault();go(i);}
+  });
+ });
+ document.getElementById("prevBtn").onclick=function(){go(sel-1)};
+ document.getElementById("nextBtn").onclick=function(){go(sel+1)};
+ var scene=document.getElementById("scene"),sx=null,sy=null;
+ scene.addEventListener("touchstart",function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+ scene.addEventListener("touchend",function(e){
+  if(sx===null)return;
+  var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)) go(sel+(dx<0?1:-1));
+  sx=null;
+ },{passive:true});
+ document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowLeft")go(sel-1);
+  if(e.key==="ArrowRight")go(sel+1);
+ });
+ layout();
+})();
+</script>
 <script>
 /* 云同步：Altare 自建（配置后）→ KVdb 分片 → Telegra.ph 备用；同步码不变 */
 (function(){
