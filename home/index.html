@@ -61,6 +61,39 @@ body::after{inset:0;z-index:-1;background:var(--bg);opacity:.55}
  transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
 .sync-btn:active{transform:scale(.94)}
 @media(max-width:640px){.sync-panel{right:14px;padding:12px 13px}.sync-title{font-size:14px}.sync-btn{padding:8px 15px;font-size:13px}.hero{padding-right:150px}}
+/* 美化覆盖层（肥鱼方案，Zero Two 验收修正后采纳） */
+.card{background:linear-gradient(to bottom,rgba(255,255,255,.16),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 46%,rgba(255,255,255,.02));
+ border:1px solid rgba(255,255,255,.22);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.07),0 18px 40px rgba(20,50,110,.16);
+ backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);min-width:0}
+.card .ic{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;font-size:23px;
+ background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.12));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 10px 22px rgba(20,60,120,.20)}
+.card .go{transition:transform .2s ease}
+.card:hover .go{transform:translateX(3px)}
+.hero{overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.35) 45%,rgba(255,255,255,.06) 55%,transparent 75%);
+ background-size:250% 100%;mix-blend-mode:screen;opacity:0;animation:heroSheen 7s ease-in-out infinite}
+.hero .label,.hero h1,.hero .small{position:relative;z-index:1}
+.sync-panel{z-index:2}
+.sync-btn{position:relative;overflow:hidden}
+.sync-btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(0,113,227,.18),transparent);
+ transform:skewX(-18deg);animation:syncSheen 5s ease-in-out infinite}
+@media(prefers-color-scheme:dark){
+ .card{background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 46%,transparent);
+  border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px rgba(0,0,0,.45)}
+ .card .ic{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.05))}}
+@media(prefers-reduced-motion:no-preference){
+ .card{animation:cardUp .65s cubic-bezier(.22,.7,.2,1) backwards}
+ .card:nth-child(1){animation-delay:.03s}.card:nth-child(2){animation-delay:.07s}
+ .card:nth-child(3){animation-delay:.11s}.card:nth-child(4){animation-delay:.15s}
+ .card:nth-child(5){animation-delay:.19s}.card:nth-child(6){animation-delay:.23s}}
+@keyframes cardUp{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes heroSheen{0%,20%{opacity:0;background-position:130% 0}35%{opacity:1}70%{opacity:1}85%,100%{opacity:0;background-position:-30% 0}}
+@keyframes syncSheen{0%,60%{left:-60%}100%{left:130%}}
+@media(prefers-reduced-motion:reduce){.hero::after,.sync-btn::after{animation:none;opacity:0}}
 </style>
 </head>
 <body>
