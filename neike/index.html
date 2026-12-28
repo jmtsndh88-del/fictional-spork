@@ -966,6 +966,37 @@ function markViewed(qId) {
   render();
 }
 
+/* 一次性标记：?mark=3,4,6 把对应章节未答题目记为已刷（viewed，不计正确率，
+   已答/错题/收藏不动），标记后去掉参数防重复；云同步自动推送会带上新进度。 */
+function applyMarkParam() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("mark");
+    if (!raw) return;
+    const nums = raw.split(",").map(x => parseInt(x.trim(), 10)).filter(n => Number.isFinite(n));
+    let added = 0;
+    const titles = [];
+    nums.forEach(n => {
+      const ch = CHAPTERS_DATA.chapters.find(c => c.id === "ch" + String(n).padStart(2, "0"));
+      if (!ch) return;
+      titles.push(ch.title);
+      [...(ch.single || []), ...(ch.case || [])].forEach(q => {
+        if (!progress.answered[q.id]) {
+          progress.answered[q.id] = { correct: true, viewed: true };
+          added++;
+        }
+      });
+    });
+    if (added) saveProgress();
+    params.delete("mark");
+    const qs = params.toString();
+    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    if (titles.length) setTimeout(() => showToast("已标记刷完：" + titles.join("、") + "（新增 " + added + " 题）"), 300);
+  } catch (e) {
+    console.warn("标记章节失败：", e);
+  }
+}
+
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -1861,6 +1892,7 @@ function render() {
 }
 
 loadProgress();
+applyMarkParam();
 applyTheme();
 render();
 </script>
