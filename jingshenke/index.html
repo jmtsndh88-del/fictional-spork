@@ -175,6 +175,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1600)}
 function go(tab){S.tab=tab;if(tab==='practice'||tab==='recite'){S.filter='all';S.idx=firstUndone(S.g);S.picked='';S.show=false}render();scrollTo(0,0)}
+function setMode(m){S.tab=m==='recite'?'recite':'practice';S.picked='';S.show=false;render()}
 function list(){ // current filtered list
   let arr=S.tab==='wrong'?DATA.filter(q=>P.wrong[q.n]||P.fav[q.n]):groups[S.g];
   if(S.filter!=='all')arr=arr.filter(q=>q.k===S.filter);
@@ -199,7 +200,7 @@ function home(){
   groups.forEach((g,i)=>{
     const d=g.filter(q=>P.done[q.n]).length,c=typeCounts(g);
     const pct=g.length?Math.round(d/g.length*100):0;
-    h+=`<div class="gcard" onclick="openGroup(${i},'practice')"><div class="t">${CHAPTERS[i]}</div><div class="s">共 ${g.length} 题<br>选择 ${c[0]} · 填空 ${c[1]} · 名解 ${c[2]}<br>问答 ${c[3]} · 案例分析 ${c[4]}</div><div class="bar" style="margin:12px 0 8px"><i style="width:${pct}%"></i></div><div class="p">${d?('已刷 '+d+' / '+g.length+' · '+pct+'%'):'未开始 · 0%'}</div></div>`;
+    h+=`<div class="gcard" onclick="openGroup(${i},'practice')"><div class="t">${CHAPTERS[i]}</div><div class="s">共 ${g.length} 题<br>选择 ${c[0]} · 填空 ${c[1]} · 名解 ${c[2]}<br>问答 ${c[3]} · 案例分析 ${c[4]}</div><div class="bar" style="margin:12px 0 8px"><i style="width:${pct}%"></i></div><div class="p">${d?('已刷 '+d+' / '+g.length+' · '+pct+'%'):'未开始 · 0%'}</div><div class="row" style="margin-top:10px"><button class="btn" style="min-width:0;padding:9px 4px;font-size:13.5px" onclick="event.stopPropagation();openGroup(${i},'practice')">✏️ 刷题</button><button class="btn ghost" style="min-width:0;padding:9px 4px;font-size:13.5px" onclick="event.stopPropagation();openGroup(${i},'recite')">📖 背题</button></div></div>`;
   });
   h+='</div><div class="sect">说明</div><div class="card" style="font-size:14px;line-height:1.8;color:var(--sub)">以《精神科护理学实践与学习指导》（绿皮书）为题库，只抽取属于复习大纲 28 个知识点的题目，按绿皮书章节分组；每章内可按选择、填空、名解、问答（简答/论述）、案例分析筛选。绿皮书缺的题型（如填空）用大纲补题补齐，标「大纲补题」。某章某题型为 0 表示该章没有属于大纲的这类题。考试题型：名解 20 分、单选 30 分、填空 10 分、简答 24 分、论述 16 分。进度按原题号保存，可云同步。</div>';
   return h;
@@ -209,7 +210,7 @@ function quiz(){
   const title=S.tab==='wrong'?'错题与收藏':CHAPTERS[S.g];
   const base=S.tab==='wrong'?DATA.filter(q=>P.wrong[q.n]||P.fav[q.n]):groups[S.g];
   const tc=typeCounts(base);
-  let h=`<div class="tools"><div class="seg">
+  let h=`<div class="tools">${S.tab!=='wrong'?`<div class="seg" role="tablist" aria-label="刷题背题模式"><button class="${S.tab!=='recite'?'on':''}" onclick="setMode('practice')">✏️ 刷题模式</button><button class="${S.tab==='recite'?'on':''}" onclick="setMode('recite')">📖 背题模式</button></div>`:''}<div class="seg">
     <button class="${S.filter==='all'?'on':''}" onclick="setFilter('all')">全部 ${base.length}</button>
     <button class="${S.filter==='sel'?'on':''}" onclick="setFilter('sel')">选择 ${tc[0]}</button>
     <button class="${S.filter==='fill'?'on':''}" onclick="setFilter('fill')">填空 ${tc[1]}</button>
@@ -237,7 +238,7 @@ function quiz(){
     if(recite||(q.t==='s'&&S.picked)||(q.t==='m'&&S.show))h+=`<div class="ans">正确答案：<b>${q.a}</b>${S.picked&&S.picked!==q.a?'　你选了 '+S.picked:''}</div>`;
   }else{
     if(recite||S.show)h+=q.a?`<div class="ans"><b>参考答案</b>\n${esc(q.a)}</div>`:'<div class="ans">原书未给参考答案</div>';
-    else h+=`<div class="row"><button class="btn" onclick="S.show=true;P.done[${q.n}]=1;save();render()">查看参考答案</button></div>`;
+    else h+=`<div class="row"><button class="btn" onclick="S.show=true;P.done[${q.n}]=1;save();render()">看答案</button></div>`;
     if(P.done[q.n])h+=`<div class="ans" style="background:rgba(46,230,168,.15)">✓ 已完成</div>`;
   }
   h+=`<div class="row">
