@@ -3,30 +3,83 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>精神科大纲 · 填空名解简答</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#1b2340,#3a2b5c 55%,#173a4a);color:#fff;min-height:100vh}
-header{position:sticky;top:0;z-index:9;padding:14px 16px 10px;background:rgba(20,24,48,.72);backdrop-filter:blur(14px)}
-h1{font-size:20px;margin:0 0 4px}.sub{font-size:13px;opacity:.8}
-.modes{display:flex;gap:8px;margin-top:12px}
-button{border:0;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;min-height:48px}
-button.on{background:#ff5d8f;color:#fff}
-.tabs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.tabs button{padding:9px 14px;font-size:14px;min-height:42px}
-.tabs button.on{background:#4cc9f0;color:#10233a}
-main{padding:14px 14px 40px;max-width:760px;margin:auto}
-.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px;margin-bottom:12px;backdrop-filter:blur(10px)}
-.tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(76,201,240,.25);margin-bottom:8px}
-.q{font-size:18px;font-weight:700;line-height:1.5}
-.ans{display:none;margin-top:12px;font-size:16px;line-height:1.75;white-space:pre-wrap;background:rgba(0,0,0,.22);border-radius:12px;padding:12px}
+:root{--bg:#f5f5f7;--card:rgba(255,255,255,.72);--card-solid:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.08);--blue:#0071e3;--blue-soft:rgba(0,113,227,.1);--green:#248a3d;--green-soft:rgba(52,199,89,.14);--shadow:0 8px 30px rgba(0,0,0,.06);--blur:saturate(180%) blur(20px)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:rgba(28,28,30,.72);--card-solid:#1c1c1e;--text:#f5f5f7;--sub:#98989d;--line:rgba(255,255,255,.12);--blue:#2997ff;--blue-soft:rgba(41,151,255,.16);--green:#30d158;--green-soft:rgba(48,209,88,.16);--shadow:0 8px 30px rgba(0,0,0,.4)}}
+html[data-theme=dark]{--bg:#000;--card:rgba(28,28,30,.72);--card-solid:#1c1c1e;--text:#f5f5f7;--sub:#98989d;--line:rgba(255,255,255,.12);--blue:#2997ff;--blue-soft:rgba(41,151,255,.16);--green:#30d158;--green-soft:rgba(48,209,88,.16);--shadow:0 8px 30px rgba(0,0,0,.4)}
+html[data-theme=light]{--bg:#f5f5f7;--card:rgba(255,255,255,.72);--card-solid:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.08);--blue:#0071e3;--blue-soft:rgba(0,113,227,.1);--green:#248a3d;--green-soft:rgba(52,199,89,.14);--shadow:0 8px 30px rgba(0,0,0,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:transparent;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:110px}
+body::before,body::after{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:radial-gradient(38% 30% at 18% 22%,rgba(0,122,255,.50),transparent 70%),radial-gradient(34% 28% at 82% 16%,rgba(175,82,222,.45),transparent 70%),radial-gradient(40% 32% at 78% 82%,rgba(52,199,89,.38),transparent 70%),radial-gradient(36% 30% at 14% 86%,rgba(255,149,0,.40),transparent 70%),radial-gradient(30% 26% at 52% 52%,rgba(90,200,250,.35),transparent 70%);filter:blur(50px) saturate(160%);animation:aurora 22s ease-in-out infinite alternate}
+body::after{z-index:-1;background:var(--bg);opacity:.55;filter:none;animation:none;inset:0}
+@keyframes aurora{0%{transform:translate(0,0) scale(1)}33%{transform:translate(4%,-3%) scale(1.08) rotate(4deg)}66%{transform:translate(-4%,3%) scale(1.05) rotate(-4deg)}100%{transform:translate(2%,4%) scale(1.12) rotate(2deg)}}
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.38);backdrop-filter:saturate(200%) blur(24px);-webkit-backdrop-filter:saturate(200%) blur(24px);border-bottom:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 24px rgba(0,0,0,.05)}
+.hwrap{max-width:760px;margin:0 auto;padding:18px 20px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.15}
+.hsub{color:var(--sub);font-size:13px;margin-top:4px;line-height:1.5}
+.iconbtn{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);box-shadow:inset 0 1px 1px rgba(255,255,255,.85);color:var(--text);font-size:17px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:20px 16px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(0,113,227,.78),rgba(66,165,245,.66) 55%,rgba(125,122,255,.72));backdrop-filter:saturate(200%) blur(22px);-webkit-backdrop-filter:saturate(200%) blur(22px);border:1px solid rgba(255,255,255,.5);border-radius:24px;color:#fff;padding:24px;box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 16px 44px rgba(0,113,227,.32)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.35) 45%,rgba(255,255,255,.06) 55%,transparent 75%);background-size:250% 100%;mix-blend-mode:screen;opacity:0;animation:heroSheen 7s ease-in-out infinite}
+@keyframes heroSheen{0%,20%{opacity:0;background-position:130% 0}35%{opacity:1}70%{opacity:1}85%,100%{opacity:0;background-position:-30% 0}}
+.hero .label{font-size:14px;font-weight:600;opacity:.9;position:relative;z-index:1}
+.hero .big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:6px 0 4px;position:relative;z-index:1}
+.hero .small{opacity:.9;font-size:14.5px;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;position:relative;z-index:1}
+.stat{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);border-radius:18px;padding:12px;text-align:center;backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.stat b{display:block;font-size:24px;line-height:1.1}.stat span{font-size:12.5px;opacity:.92}
+.sect{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:28px 4px 12px}
+.tools{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.8);border-radius:99px;padding:3px}
+.seg button{border:none;background:transparent;color:var(--sub);padding:10px 18px;border-radius:99px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.seg button:active{transform:scale(.96)}
+.seg button.on{background:rgba(255,255,255,.75);color:var(--text);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.12)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.42);backdrop-filter:saturate(190%) blur(18px);-webkit-backdrop-filter:saturate(190%) blur(18px);box-shadow:inset 0 1px 1px rgba(255,255,255,.8);color:var(--sub);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;min-height:42px}
+.tabs button.on{background:linear-gradient(180deg,rgba(41,151,255,.92),rgba(0,113,227,.92));color:#fff;border-color:transparent;box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 8px 24px rgba(0,113,227,.35)}
+.count{color:var(--sub);font-size:13.5px;margin:2px 4px 14px}
+.card{background:linear-gradient(to bottom,rgba(255,255,255,.16),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 46%,rgba(255,255,255,.02));backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.55);border-radius:24px;padding:24px 20px;margin-bottom:14px;box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 1px rgba(255,255,255,.25),0 12px 36px rgba(31,38,135,.13);min-width:0;overflow-wrap:break-word}
+@media(prefers-reduced-motion:no-preference){.card{animation:cardUp .55s cubic-bezier(.22,.7,.2,1) backwards}}
+@keyframes cardUp{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(0,113,227,.16);color:var(--blue);backdrop-filter:blur(10px)}
+.pill.gray{background:rgba(255,255,255,.4);color:var(--sub)}
+.q{font-size:17.5px;line-height:1.65;font-weight:600;white-space:pre-wrap;word-break:break-word}
+.ans{display:none;margin-top:16px;padding:16px;border-radius:16px;background:rgba(52,199,89,.18);border:1px solid rgba(255,255,255,.5);backdrop-filter:blur(14px);font-size:15.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.ans b{color:var(--green)}
 body.back .ans,.card.open .ans{display:block}
-.show{margin-top:12px;width:100%;background:rgba(255,93,143,.85)}
+.show{margin-top:18px;width:100%;padding:13px;border-radius:99px;border:none;background:linear-gradient(180deg,rgba(41,151,255,.92),rgba(0,113,227,.92));box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 8px 24px rgba(0,113,227,.35);color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;min-height:48px;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.show:active{transform:scale(.97)}
 body.back .show{display:none}
-.count{font-size:13px;opacity:.85;margin:4px 2px 12px}
+nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;border-radius:32px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.40);backdrop-filter:saturate(210%) blur(28px);-webkit-backdrop-filter:saturate(210%) blur(28px);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.3),0 18px 44px rgba(31,38,135,.22);overflow:hidden}
+.nwrap{max-width:760px;margin:0 auto;display:flex}
+nav button{flex:1;background:none;border:none;padding:12px 0 10px;color:var(--sub);font-size:11px;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+nav button:active{transform:scale(.9)}
+nav button .ic{display:block;font-size:21px;line-height:1.2}
+nav button.on{color:var(--blue);font-weight:700}
+@media(prefers-color-scheme:dark){header,.card,.seg,.tabs button,.iconbtn,nav{background:rgba(28,28,30,.42);border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 12px 36px rgba(0,0,0,.45)}.card{background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 46%,transparent)}.seg button.on{background:rgba(255,255,255,.22)}body::after{opacity:.62}.pill.gray{background:rgba(255,255,255,.12)}}
+html[data-theme=dark] header,html[data-theme=dark] .seg,html[data-theme=dark] .tabs button,html[data-theme=dark] .iconbtn,html[data-theme=dark] nav{background:rgba(28,28,30,.42);border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 12px 36px rgba(0,0,0,.45)}
+html[data-theme=dark] .card{background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 32%),linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 46%,transparent);border-color:rgba(255,255,255,.16)}
+html[data-theme=dark] .seg button.on{background:rgba(255,255,255,.22)}
+@media(max-width:640px){h1{font-size:23px}.hero{padding:22px 20px}.hero .big{font-size:30px}.card{padding:20px 18px}.seg{width:100%}.seg button{flex:1}}
+@media(prefers-reduced-motion:reduce){body::before,.hero::after{animation:none}}
 </style></head><body>
-<header><h1>精神科大纲 · 填空 / 名解 / 简答</h1>
-<div class="sub">按复习资料整理 · 名解18 · 填空10 · 简答12 · 共40题</div>
-<div class="modes"><button id="mBrush" class="on" onclick="setMode('brush')">✏️ 刷题模式</button><button id="mBack" onclick="setMode('back')">📖 背题模式</button></div>
-<div class="tabs" id="tabs"></div></header>
-<main><div class="count" id="count"></div><div id="list"></div></main>
+<header><div class="hwrap">
+<div><h1>🧠 精神科大纲</h1><div class="hsub">填空 / 名解 / 简答 · 共 40 题 · 名解 18 · 填空 10 · 简答 12</div></div>
+<button class="iconbtn" onclick="toggleTheme()" title="深色模式">◐</button>
+</div></header>
+<main>
+<section class="hero"><div class="label">精神科护理复习大纲</div><div class="big">填空 · 名解 · 简答</div><div class="small">按复习资料整理，先想再看答案</div>
+<div class="stats"><div class="stat"><b>18</b><span>名词解释</span></div><div class="stat"><b>10</b><span>填空题</span></div><div class="stat"><b>12</b><span>简答题</span></div></div></section>
+<div class="sect">开始复习</div>
+<div class="tools"><div class="seg"><button id="mBrush" class="on" onclick="setMode('brush')">✏️ 刷题模式</button><button id="mBack" onclick="setMode('back')">📖 背题模式</button></div>
+<div class="tabs" id="tabs"></div></div>
+<div class="count" id="count"></div><div id="list"></div>
+</main>
+<nav><div class="nwrap">
+<button id="navBrush" class="on" onclick="setMode('brush');window.scrollTo({top:0,behavior:'smooth'})"><span class="ic">✎</span>刷题</button>
+<button id="navBack" onclick="setMode('back');window.scrollTo({top:0,behavior:'smooth'})"><span class="ic">☰</span>背题</button>
+<button onclick="filter='全部';render();window.scrollTo({top:0,behavior:'smooth'})"><span class="ic">⌂</span>全部题目</button>
+</div></nav>
 <script>
 const Q=[
 ["名解","感知综合障碍","指对客观事物的整体属性能正确认识，但是对事物的大小、形状、颜色、距离、空间位置等个别属性或某些部分产生了错误的感知。"],
@@ -75,6 +128,7 @@ const types=['全部','名解','填空','简答'];
 function setMode(m){mode=m;document.body.classList.toggle('back',m==='back');
 document.getElementById('mBrush').classList.toggle('on',m==='brush');
 document.getElementById('mBack').classList.toggle('on',m==='back');
+const nb=document.getElementById('navBrush'),nk=document.getElementById('navBack');if(nb)nb.classList.toggle('on',m==='brush');if(nk)nk.classList.toggle('on',m==='back');
 document.querySelectorAll('.card.open').forEach(c=>c.classList.remove('open'));
 document.querySelectorAll('.show').forEach(b=>b.textContent='看答案');}
 function renderTabs(){document.getElementById('tabs').innerHTML=types.map(t=>{
@@ -88,5 +142,7 @@ document.getElementById('list').innerHTML=list.map(({q,i})=>`<div class="card" i
 <button class="show" onclick="toggle(${i},this)">看答案</button></div>`).join('')}
 function toggle(i,btn){const c=document.getElementById('c'+i);c.classList.toggle('open');
 btn.textContent=c.classList.contains('open')?'收起答案':'看答案';}
+function toggleTheme(){const h=document.documentElement;const dark=h.dataset.theme==='dark'||(!h.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);h.dataset.theme=dark?'light':'dark';try{localStorage.setItem('jingshenke-dagang-theme',h.dataset.theme)}catch(e){}}
+try{const t=localStorage.getItem('jingshenke-dagang-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 render();
 </script></body></html>
