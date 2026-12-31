@@ -1411,10 +1411,17 @@ function recordAnswerResult(qId, isCorrect, userAnswer) {
 function handleSingleChoice(key) {
   if (state.tempSubmitted) return;
   const q = state.pList[state.pIndex];
+  const idx = state.pIndex;
   state.tempMultiSel = [key];
   state.tempSubmitted = true;
-  recordAnswerResult(q.id, q.answer ? key === q.answer : true, key);
+  const isCorrect = q.answer ? key === q.answer : true;
+  recordAnswerResult(q.id, isCorrect, key);
   render();
+  if (isCorrect && idx < state.pList.length - 1) {
+    setTimeout(() => {
+      if (state.pIndex === idx && state.pList[idx] && state.pList[idx].id === q.id && state.tempSubmitted) nextPractice();
+    }, 450);
+  }
 }
 
 function toggleMultiChoice(key) {
@@ -1431,12 +1438,18 @@ function submitMultiChoice() {
     return;
   }
   const q = state.pList[state.pIndex];
+  const idx = state.pIndex;
   state.tempSubmitted = true;
   const ansSet = new Set(q.answer || []);
   const selSet = new Set(state.tempMultiSel);
   const isAllRight = ansSet.size === selSet.size && [...ansSet].every(x => selSet.has(x));
   recordAnswerResult(q.id, isAllRight, [...state.tempMultiSel]);
   render();
+  if (isAllRight && idx < state.pList.length - 1) {
+    setTimeout(() => {
+      if (state.pIndex === idx && state.pList[idx] && state.pList[idx].id === q.id && state.tempSubmitted) nextPractice();
+    }, 450);
+  }
 }
 
 function rateSubjective(level) {
@@ -2319,7 +2332,8 @@ render();
     var title = scopeAll ? (state.pChapter==='wrong' ? '错题本' : '收藏夹') : cur.chapterTitle;
     var btns = entries.map(function(e,n){
       var q=e.q, cls='qc-btn';
-      if(progress.wrongBook[q.id] || (progress.answered[q.id] && !progress.answered[q.id].correct)) cls+=' wrong';
+      if(progress.answered[q.id] && progress.answered[q.id].correct && !progress.answered[q.id].viewed) cls+=' done';
+      else if(progress.wrongBook[q.id] || (progress.answered[q.id] && !progress.answered[q.id].correct)) cls+=' wrong';
       else if(progress.answered[q.id] && progress.answered[q.id].correct) cls+=' done';
       else if(mode==='recite' && progress.recited[q.id]) cls+=' done';
       if(e.i===idx) cls+=' cur';
@@ -2542,8 +2556,7 @@ function showResult(){
 .badge-30{background:#fff1f2!important;color:#e11d48!important;border:1px solid #fda4af;font-weight:800}
 .qc-btn .qc-30{position:absolute;top:0;right:1px;font-size:12px;line-height:1;pointer-events:none;z-index:2}
 .qc-btn{position:relative;overflow:visible}
-.qc-btn.qc-hot{border:2px solid #e11d48!important;background:rgba(225,29,72,.10)!important;font-weight:700}
-.qc-btn.qc-hot.cur{background:var(--primary,#0071e3)!important;border-color:#e11d48!important}
+.qc-btn .qc-fav{left:3px;right:auto}
 .qc-grid{padding:4px!important}
 .qc-legend .lg30{color:#e11d48;font-weight:700}
 </style>
