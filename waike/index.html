@@ -2540,8 +2540,11 @@ function showResult(){
 <!-- ===== 30分选择标记 2026-12-30：🔥30分，只加标记，不改题/答案/进度key ===== -->
 <style>
 .badge-30{background:#fff1f2!important;color:#e11d48!important;border:1px solid #fda4af;font-weight:800}
-.qc-btn .qc-30{position:absolute;top:-7px;right:-5px;font-size:11px;line-height:1}
-.qc-btn{position:relative}
+.qc-btn .qc-30{position:absolute;top:0;right:1px;font-size:12px;line-height:1;pointer-events:none;z-index:2}
+.qc-btn{position:relative;overflow:visible}
+.qc-btn.qc-hot{border:2px solid #e11d48!important;background:rgba(225,29,72,.10)!important;font-weight:700}
+.qc-btn.qc-hot.cur{background:var(--primary,#0071e3)!important;border-color:#e11d48!important}
+.qc-grid{padding:4px!important}
 .qc-legend .lg30{color:#e11d48;font-weight:700}
 </style>
 <script>
@@ -2556,11 +2559,12 @@ function showResult(){
       html = html.replace(/(<span class="badge badge-success">[^<]*<\/span>)/, '$1'+badge());
     }
     // 题目目录按钮加🔥
-    html = html.replace(/onclick="qcJump\('(practice|recite)',(\d+)\)">([\s\S]*?)<\/button>/g, function(m,mode,i,inner){
-      var l = mode==='practice' ? (window.state&&state.pList) : (window.state&&state.rList);
+    html = html.replace(/<button class="([^"]*)"([^>]*)onclick="qcJump\('(practice|recite)',(\d+)\)">([\s\S]*?)<\/button>/g, function(m,cls,attrs,mode,i,inner){
+      var l = (typeof state!=='undefined') ? (mode==='practice' ? state.pList : state.rList) : null;
       var qq = l && l[parseInt(i,10)];
       if(qq && HOT30.has(qq.id) && inner.indexOf('qc-30')<0){
-        return m.replace(inner, inner+'<span class="qc-30">🔥</span>');
+        var nc = cls.indexOf('qc-hot')<0 ? cls+' qc-hot' : cls;
+        return '<button class="'+nc+'"'+attrs+'onclick="qcJump(\''+mode+'\','+i+')">'+inner+'<span class="qc-30">🔥</span></button>';
       }
       return m;
     });
@@ -2570,9 +2574,9 @@ function showResult(){
     return html;
   }
   var op = window.renderPractice;
-  if(typeof op==='function'){ window.renderPractice=function(){ return decorate(op.apply(this,arguments), window.state&&state.pList, window.state&&state.pIndex); }; }
+  if(typeof op==='function'){ window.renderPractice=function(){ return decorate(op.apply(this,arguments), (typeof state!=='undefined')?state.pList:null, (typeof state!=='undefined')?state.pIndex:0); }; }
   var orr = window.renderRecite;
-  if(typeof orr==='function'){ window.renderRecite=function(){ return decorate(orr.apply(this,arguments), window.state&&state.rList, window.state&&state.rIndex); }; }
+  if(typeof orr==='function'){ window.renderRecite=function(){ return decorate(orr.apply(this,arguments), (typeof state!=='undefined')?state.rList:null, (typeof state!=='undefined')?state.rIndex:0); }; }
 })();
 </script>
 </body>
